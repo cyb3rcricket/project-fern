@@ -1,0 +1,55 @@
+# ── Project FERN design docs ─────────────────────────────
+# Tommi keeps the design docs locally and adds them to her own
+# working clone herself. They are deliberately NOT published
+# in this repo. (Patterns match at any folder level, so both
+# root copies and docs/ copies are covered.)
+AGENTS.md
+ART.md
+GAME.md
+NUMBERS.md
+ROADMAP.md
+SCOPE.md
+STORY.md
+agents.md
+art.md
+game.md
+numbers.md
+roadmap.md
+scope.md
+story.md
+
+# ── Dependencies & build output ──────────────────────────
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vercel/
+
+# ── Environment & secrets ────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Logs & caches ────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.vite/
+coverage/
+
+# ── Editors & OS junk ────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ── Misc working files ───────────────────────────────────
+*.tmp
+*.bak
+*~
