@@ -1,6 +1,6 @@
 import { BALANCE } from './balance';
 
-export const saveVersion = 2;
+export const saveVersion = 3;
 export const SAVE_STORAGE_KEY = 'project-fern-save';
 
 export type FernLogId = 'arrival' | 'firstBot' | 'firstWater';
@@ -26,8 +26,8 @@ export interface SaveDataV1 {
   lastSeenTimestamp: number;
 }
 
-export interface SaveData {
-  saveVersion: number;
+export interface SaveDataV2 {
+  saveVersion: 2;
   scrap: number;
   energy: number;
   life: number;
@@ -40,6 +40,41 @@ export interface SaveData {
   hasWaterPump: boolean;
   iceDamBroken: boolean;
   banksSown: boolean;
+  dismantleClicks: number;
+  fernLogShown: FernLogId[];
+  elapsedSeconds: number;
+  completedAtSeconds: number | null;
+}
+
+export interface SaveData {
+  saveVersion: number;
+  scrap: number;
+  energy: number;
+  life: number;
+  stage: number;
+  lastSeenTimestamp: number;
+  salvageBots: number;
+  haulerBots: number;
+  deconstructionRigs: number;
+  solarPanels: number;
+  windFrames: number;
+  coolingLoopTurbines: number;
+  hasReinforcedGloves: boolean;
+  hasScrapMagnet: boolean;
+  hasCuttingTorch: boolean;
+  hasCrewTraining: boolean;
+  hasWaterPump: boolean;
+  hasSeedSpreader: boolean;
+  hasRainCatcher: boolean;
+  hasGroveTender: boolean;
+  iceDamBroken: boolean;
+  banksSown: boolean;
+  skyScrubbed: boolean;
+  forestWoken: boolean;
+  outpostRaised: boolean;
+  lifetimeLifeEarned: number;
+  planetComplete: boolean;
+  planetCompletedAtSeconds: number | null;
   dismantleClicks: number;
   fernLogShown: FernLogId[];
   elapsedSeconds: number;
@@ -62,12 +97,27 @@ export function createFreshSave(now: number = Date.now()): SaveData {
     stage: 1,
     lastSeenTimestamp: now,
     salvageBots: 0,
+    haulerBots: 0,
+    deconstructionRigs: 0,
     solarPanels: 0,
+    windFrames: 0,
+    coolingLoopTurbines: 0,
     hasReinforcedGloves: false,
     hasScrapMagnet: false,
+    hasCuttingTorch: false,
+    hasCrewTraining: false,
     hasWaterPump: false,
+    hasSeedSpreader: false,
+    hasRainCatcher: false,
+    hasGroveTender: false,
     iceDamBroken: false,
     banksSown: false,
+    skyScrubbed: false,
+    forestWoken: false,
+    outpostRaised: false,
+    lifetimeLifeEarned: 0,
+    planetComplete: false,
+    planetCompletedAtSeconds: null,
     dismantleClicks: 0,
     fernLogShown: ['arrival'],
     elapsedSeconds: 0,
@@ -117,17 +167,22 @@ function parseFernLogShown(value: unknown): FernLogId[] | null {
   return result;
 }
 
-function migrateV1ToV2(v1: SaveDataV1): SaveData {
-  const iceDamBroken = v1.stage >= BALANCE.gates.breakTheIceDam.targetStage;
-  const banksSown = v1.stage >= BALANCE.gates.sowTheBanks.targetStage;
+function clampStage(stage: number): number {
+  return Math.min(BALANCE.gates.raiseTheOutpost.targetStage, Math.max(1, Math.floor(stage)));
+}
+
+function migrateV1ToV2(v1: SaveDataV1): SaveDataV2 {
+  const stage = clampStage(v1.stage);
+  const iceDamBroken = stage >= BALANCE.gates.breakTheIceDam.targetStage;
+  const banksSown = stage >= BALANCE.gates.sowTheBanks.targetStage;
   const fernLogShown: FernLogId[] = iceDamBroken ? ['arrival', 'firstWater'] : ['arrival'];
 
   return {
-    saveVersion,
+    saveVersion: 2,
     scrap: Math.max(0, v1.scrap),
     energy: Math.max(0, v1.energy),
     life: Math.max(0, v1.life),
-    stage: Math.max(1, Math.floor(v1.stage)),
+    stage,
     lastSeenTimestamp: v1.lastSeenTimestamp,
     salvageBots: 0,
     solarPanels: 0,
@@ -140,6 +195,97 @@ function migrateV1ToV2(v1: SaveDataV1): SaveData {
     fernLogShown,
     elapsedSeconds: 0,
     completedAtSeconds: null,
+  };
+}
+
+function migrateV2ToV3(v2: SaveDataV2): SaveData {
+  const stage = clampStage(v2.stage);
+  const life = Math.max(0, v2.life);
+
+  return {
+    saveVersion,
+    scrap: Math.max(0, v2.scrap),
+    energy: Math.max(0, v2.energy),
+    life,
+    stage,
+    lastSeenTimestamp: v2.lastSeenTimestamp,
+    salvageBots: v2.salvageBots,
+    haulerBots: 0,
+    deconstructionRigs: 0,
+    solarPanels: v2.solarPanels,
+    windFrames: 0,
+    coolingLoopTurbines: 0,
+    hasReinforcedGloves: v2.hasReinforcedGloves,
+    hasScrapMagnet: v2.hasScrapMagnet,
+    hasCuttingTorch: false,
+    hasCrewTraining: false,
+    hasWaterPump: v2.hasWaterPump,
+    hasSeedSpreader: false,
+    hasRainCatcher: false,
+    hasGroveTender: false,
+    iceDamBroken: v2.iceDamBroken,
+    banksSown: v2.banksSown,
+    skyScrubbed: stage >= BALANCE.gates.scrubTheSky.targetStage,
+    forestWoken: stage >= BALANCE.gates.wakeTheForest.targetStage,
+    outpostRaised: stage >= BALANCE.gates.raiseTheOutpost.targetStage,
+    // Best approximation for migrated v2 saves (lifetime Life wasn't tracked in v2)
+    lifetimeLifeEarned: life,
+    planetComplete: false,
+    planetCompletedAtSeconds: null,
+    dismantleClicks: v2.dismantleClicks,
+    fernLogShown: v2.fernLogShown.length > 0 ? [...v2.fernLogShown] : ['arrival'],
+    elapsedSeconds: v2.elapsedSeconds,
+    completedAtSeconds: v2.completedAtSeconds,
+  };
+}
+
+function parseV2Fields(candidate: Record<string, unknown>): SaveDataV2 | null {
+  const fernLogShown = parseFernLogShown(candidate.fernLogShown);
+  const completedAt = candidate.completedAtSeconds;
+  const validCompletedAt =
+    completedAt === null || (isFiniteNumber(completedAt) && completedAt >= 0);
+
+  if (
+    !isFiniteNumber(candidate.scrap) ||
+    !isFiniteNumber(candidate.energy) ||
+    !isFiniteNumber(candidate.life) ||
+    !isFiniteNumber(candidate.stage) ||
+    !isFiniteNumber(candidate.lastSeenTimestamp) ||
+    candidate.stage < 1 ||
+    !isNonNegativeInt(candidate.salvageBots) ||
+    !isNonNegativeInt(candidate.solarPanels) ||
+    !isBoolean(candidate.hasReinforcedGloves) ||
+    !isBoolean(candidate.hasScrapMagnet) ||
+    !isBoolean(candidate.hasWaterPump) ||
+    !isBoolean(candidate.iceDamBroken) ||
+    !isBoolean(candidate.banksSown) ||
+    !isNonNegativeInt(candidate.dismantleClicks) ||
+    fernLogShown === null ||
+    !isFiniteNumber(candidate.elapsedSeconds) ||
+    candidate.elapsedSeconds < 0 ||
+    !validCompletedAt
+  ) {
+    return null;
+  }
+
+  return {
+    saveVersion: 2,
+    scrap: Math.max(0, candidate.scrap),
+    energy: Math.max(0, candidate.energy),
+    life: Math.max(0, candidate.life),
+    stage: clampStage(candidate.stage),
+    lastSeenTimestamp: candidate.lastSeenTimestamp,
+    salvageBots: candidate.salvageBots,
+    solarPanels: candidate.solarPanels,
+    hasReinforcedGloves: candidate.hasReinforcedGloves,
+    hasScrapMagnet: candidate.hasScrapMagnet,
+    hasWaterPump: candidate.hasWaterPump,
+    iceDamBroken: candidate.iceDamBroken,
+    banksSown: candidate.banksSown,
+    dismantleClicks: candidate.dismantleClicks,
+    fernLogShown: fernLogShown.length > 0 ? fernLogShown : ['arrival'],
+    elapsedSeconds: candidate.elapsedSeconds,
+    completedAtSeconds: completedAt,
   };
 }
 
@@ -172,7 +318,18 @@ export function migrateSave(parsed: unknown): { save: SaveData; wasMigrated: boo
     };
 
     return {
-      save: migrateV1ToV2(v1),
+      save: migrateV2ToV3(migrateV1ToV2(v1)),
+      wasMigrated: true,
+    };
+  }
+
+  if (candidate.saveVersion === 2) {
+    const v2 = parseV2Fields(candidate);
+    if (v2 === null) {
+      return null;
+    }
+    return {
+      save: migrateV2ToV3(v2),
       wasMigrated: true,
     };
   }
@@ -181,53 +338,68 @@ export function migrateSave(parsed: unknown): { save: SaveData; wasMigrated: boo
     return null;
   }
 
-  const fernLogShown = parseFernLogShown(candidate.fernLogShown);
-  const completedAt = candidate.completedAtSeconds;
-  const validCompletedAt =
-    completedAt === null || (isFiniteNumber(completedAt) && completedAt >= 0);
-
-  if (
-    !isFiniteNumber(candidate.scrap) ||
-    !isFiniteNumber(candidate.energy) ||
-    !isFiniteNumber(candidate.life) ||
-    !isFiniteNumber(candidate.stage) ||
-    !isFiniteNumber(candidate.lastSeenTimestamp) ||
-    candidate.stage < 1 ||
-    !isNonNegativeInt(candidate.salvageBots) ||
-    !isNonNegativeInt(candidate.solarPanels) ||
-    !isBoolean(candidate.hasReinforcedGloves) ||
-    !isBoolean(candidate.hasScrapMagnet) ||
-    !isBoolean(candidate.hasWaterPump) ||
-    !isBoolean(candidate.iceDamBroken) ||
-    !isBoolean(candidate.banksSown) ||
-    !isNonNegativeInt(candidate.dismantleClicks) ||
-    fernLogShown === null ||
-    !isFiniteNumber(candidate.elapsedSeconds) ||
-    candidate.elapsedSeconds < 0 ||
-    !validCompletedAt
-  ) {
+  const base = parseV2Fields(candidate);
+  if (base === null) {
     return null;
   }
 
+  const planetCompletedAt = candidate.planetCompletedAtSeconds;
+  const validPlanetCompletedAt =
+    planetCompletedAt === null ||
+    planetCompletedAt === undefined ||
+    (isFiniteNumber(planetCompletedAt) && planetCompletedAt >= 0);
+
+  if (!validPlanetCompletedAt) {
+    return null;
+  }
+
+  const haulerBots = isNonNegativeInt(candidate.haulerBots) ? candidate.haulerBots : 0;
+  const deconstructionRigs = isNonNegativeInt(candidate.deconstructionRigs)
+    ? candidate.deconstructionRigs
+    : 0;
+  const windFrames = isNonNegativeInt(candidate.windFrames) ? candidate.windFrames : 0;
+  const coolingLoopTurbines = isNonNegativeInt(candidate.coolingLoopTurbines)
+    ? candidate.coolingLoopTurbines
+    : 0;
+  const hasCuttingTorch = isBoolean(candidate.hasCuttingTorch) ? candidate.hasCuttingTorch : false;
+  const hasCrewTraining = isBoolean(candidate.hasCrewTraining) ? candidate.hasCrewTraining : false;
+  const hasSeedSpreader = isBoolean(candidate.hasSeedSpreader) ? candidate.hasSeedSpreader : false;
+  const hasRainCatcher = isBoolean(candidate.hasRainCatcher) ? candidate.hasRainCatcher : false;
+  const hasGroveTender = isBoolean(candidate.hasGroveTender) ? candidate.hasGroveTender : false;
+  const skyScrubbed = isBoolean(candidate.skyScrubbed)
+    ? candidate.skyScrubbed
+    : base.stage >= BALANCE.gates.scrubTheSky.targetStage;
+  const forestWoken = isBoolean(candidate.forestWoken)
+    ? candidate.forestWoken
+    : base.stage >= BALANCE.gates.wakeTheForest.targetStage;
+  const outpostRaised = isBoolean(candidate.outpostRaised)
+    ? candidate.outpostRaised
+    : base.stage >= BALANCE.gates.raiseTheOutpost.targetStage;
+  const lifetimeLifeEarned =
+    isFiniteNumber(candidate.lifetimeLifeEarned) && candidate.lifetimeLifeEarned >= 0
+      ? Math.max(base.life, candidate.lifetimeLifeEarned)
+      : base.life;
+  const planetComplete = isBoolean(candidate.planetComplete) ? candidate.planetComplete : false;
+
   return {
     save: {
+      ...base,
       saveVersion,
-      scrap: Math.max(0, candidate.scrap),
-      energy: Math.max(0, candidate.energy),
-      life: Math.max(0, candidate.life),
-      stage: Math.floor(candidate.stage),
-      lastSeenTimestamp: candidate.lastSeenTimestamp,
-      salvageBots: candidate.salvageBots,
-      solarPanels: candidate.solarPanels,
-      hasReinforcedGloves: candidate.hasReinforcedGloves,
-      hasScrapMagnet: candidate.hasScrapMagnet,
-      hasWaterPump: candidate.hasWaterPump,
-      iceDamBroken: candidate.iceDamBroken,
-      banksSown: candidate.banksSown,
-      dismantleClicks: candidate.dismantleClicks,
-      fernLogShown: fernLogShown.length > 0 ? fernLogShown : ['arrival'],
-      elapsedSeconds: candidate.elapsedSeconds,
-      completedAtSeconds: completedAt,
+      haulerBots,
+      deconstructionRigs,
+      windFrames,
+      coolingLoopTurbines,
+      hasCuttingTorch,
+      hasCrewTraining,
+      hasSeedSpreader,
+      hasRainCatcher,
+      hasGroveTender,
+      skyScrubbed,
+      forestWoken,
+      outpostRaised,
+      lifetimeLifeEarned,
+      planetComplete,
+      planetCompletedAtSeconds: planetCompletedAt ?? null,
     },
     wasMigrated: false,
   };
