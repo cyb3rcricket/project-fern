@@ -1,0 +1,431 @@
+:root {
+  /* Stage 1 — Dead Air palette anchors from ART.md */
+  --ash-mid: #6e6a63;
+  --ash-light: #8a857c;
+  --ash-dark: #4a4742;
+  --dust-sky: #a39c90;
+
+  /* Quiet neutral tones derived for shell contrast */
+  --panel-bg: #2f2d2a;
+  --panel-surface: #3a3733;
+  --panel-border: #55514b;
+  --text-main: #e6e2da;
+  --text-muted: #b0aaa0;
+  --text-locked: #8f8a81;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background-color: var(--panel-bg);
+  color: var(--text-main);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.4;
+}
+
+#app {
+  height: 100%;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* ── Top ~60%: Stage 1 placeholder scene ─────────────────── */
+
+.scene-area {
+  position: relative;
+  flex: 0 0 60%;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--dust-sky);
+  border-bottom: 2px solid var(--ash-dark);
+}
+
+.scene-sky {
+  position: absolute;
+  inset: 0 0 58% 0;
+  z-index: 0;
+  background: linear-gradient(180deg, var(--ash-light) 0%, var(--dust-sky) 70%, #b3aca0 100%);
+}
+
+.scene-horizon-haze {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28%;
+  height: 15%;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(163, 156, 144, 0) 0%, rgba(138, 133, 124, 0.72) 100%);
+}
+
+.scene-distant-ridge {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: 31%;
+  height: 12%;
+  z-index: 2;
+  background-color: var(--ash-light);
+  clip-path: polygon(
+    0% 78%,
+    14% 48%,
+    28% 64%,
+    42% 36%,
+    56% 58%,
+    71% 30%,
+    86% 50%,
+    100% 38%,
+    100% 100%,
+    0% 100%
+  );
+  opacity: 0.82;
+}
+
+.scene-ground {
+  position: absolute;
+  inset: 42% 0 0 0;
+  z-index: 3;
+  background: linear-gradient(180deg, var(--ash-light) 0%, var(--ash-mid) 52%, var(--ash-dark) 100%);
+}
+
+/* Center landmark: dry river channel receding toward the horizon */
+.dry-channel {
+  position: absolute;
+  left: 34%;
+  top: 42%;
+  width: 32%;
+  height: 58%;
+  z-index: 4;
+  background: linear-gradient(180deg, rgba(74, 71, 66, 0.55) 0%, #44413c 45%, #373430 100%);
+  clip-path: polygon(
+    49% 0%,
+    52% 0%,
+    56% 18%,
+    53% 38%,
+    64% 62%,
+    84% 100%,
+    16% 100%,
+    38% 66%,
+    45% 40%,
+    44% 18%
+  );
+  opacity: 0.92;
+}
+
+/* Left landmark: ruined data-center hall + toppled cooling tower */
+.ruin-group {
+  position: absolute;
+  left: 5%;
+  bottom: 10%;
+  width: 34%;
+  height: 44%;
+  z-index: 5;
+}
+
+.ruin-hall {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 64%;
+  height: 78%;
+  background-color: var(--ash-dark);
+  clip-path: polygon(
+    0% 100%,
+    0% 16%,
+    14% 16%,
+    18% 8%,
+    42% 8%,
+    48% 22%,
+    66% 14%,
+    74% 28%,
+    100% 24%,
+    100% 100%
+  );
+}
+
+.ruin-break-left {
+  position: absolute;
+  left: 10%;
+  bottom: 36%;
+  width: 16%;
+  height: 16%;
+  background-color: var(--ash-mid);
+  opacity: 0.55;
+}
+
+.ruin-break-right {
+  position: absolute;
+  left: 34%;
+  bottom: 24%;
+  width: 14%;
+  height: 22%;
+  background-color: var(--ash-mid);
+  opacity: 0.4;
+}
+
+.cooling-tower {
+  position: absolute;
+  left: 54%;
+  bottom: 0;
+  width: 44%;
+  height: 30%;
+  background-color: var(--ash-dark);
+  clip-path: polygon(0% 34%, 82% 10%, 100% 18%, 94% 100%, 0% 100%);
+  transform: rotate(7deg);
+  transform-origin: bottom left;
+}
+
+/* Right landmark: low hill + single bare dead tree */
+.hill-group {
+  position: absolute;
+  right: 0;
+  bottom: 8%;
+  width: 36%;
+  height: 52%;
+  z-index: 5;
+}
+
+.hill {
+  position: absolute;
+  right: -12%;
+  bottom: 0;
+  width: 112%;
+  height: 46%;
+  background-color: var(--ash-dark);
+  border-radius: 62% 38% 0 0 / 100% 100% 0 0;
+}
+
+.dead-tree {
+  position: absolute;
+  right: 34%;
+  bottom: 36%;
+  width: 14%;
+  height: 56%;
+  min-width: 28px;
+  transform: rotate(-2deg);
+  transform-origin: bottom center;
+}
+
+.tree-trunk {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 5px;
+  height: 92%;
+  transform: translateX(-50%);
+  background-color: #3a3733;
+  border-radius: 3px 3px 1px 1px;
+}
+
+.tree-branch {
+  position: absolute;
+  left: 50%;
+  background-color: #3a3733;
+  border-radius: 2px;
+  transform-origin: bottom center;
+}
+
+.tree-branch-left {
+  bottom: 50%;
+  width: 3px;
+  height: 42%;
+  transform: translateX(-50%) rotate(-38deg);
+}
+
+.tree-branch-right {
+  bottom: 42%;
+  width: 3px;
+  height: 48%;
+  transform: translateX(-50%) rotate(36deg);
+}
+
+.tree-branch-top {
+  bottom: 66%;
+  width: 2px;
+  height: 28%;
+  transform: translateX(-50%) rotate(-18deg);
+}
+
+/* Foreground strip */
+.scene-foreground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 11%;
+  z-index: 6;
+  background: linear-gradient(180deg, rgba(68, 65, 60, 0.25) 0%, rgba(56, 53, 49, 0.85) 100%);
+  pointer-events: none;
+}
+
+.scene-label {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.65rem;
+  z-index: 10;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.02em;
+  color: var(--text-main);
+  background-color: rgba(52, 49, 45, 0.78);
+  border: 1px solid rgba(138, 133, 124, 0.45);
+  border-radius: 3px;
+}
+
+/* ── Bottom ~40%: Management panel shell ─────────────────── */
+
+.management-panel {
+  flex: 1 1 40%;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem 1rem;
+  background-color: var(--panel-bg);
+}
+
+.resource-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.resource-item {
+  color: var(--text-main);
+}
+
+.resource-value {
+  font-weight: 600;
+}
+
+.resource-sep {
+  color: var(--text-muted);
+}
+
+.resource-item.is-locked {
+  color: var(--text-locked);
+}
+
+.resource-lock-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+}
+
+.dismantle-btn {
+  appearance: none;
+  padding: 0.55rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  background-color: var(--panel-surface);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.panel-columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.panel-box {
+  display: flex;
+  flex-direction: column;
+  min-height: 4.5rem;
+  padding: 0.65rem 0.75rem;
+  background-color: var(--panel-surface);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+}
+
+.panel-heading {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.upgrades-list,
+.fern-log {
+  flex: 1 1 auto;
+  min-height: 2rem;
+}
+
+.fern-log {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+@media (min-width: 720px) {
+  .management-panel {
+    padding: 1rem 1.5rem 1.25rem;
+  }
+
+  .panel-columns {
+    grid-template-columns: 1.2fr 1fr;
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .scene-label {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.4rem;
+  }
+
+  .ruin-group {
+    left: 3%;
+    width: 38%;
+  }
+
+  .hill-group {
+    width: 40%;
+  }
+
+  .management-panel {
+    padding: 0.7rem 0.75rem 0.85rem;
+    gap: 0.6rem;
+  }
+
+  .resource-bar {
+    font-size: 0.875rem;
+    gap: 0.25rem 0.45rem;
+  }
+
+  .dismantle-btn {
+    width: 100%;
+  }
+}
