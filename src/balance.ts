@@ -14,6 +14,7 @@ export interface BalanceConfig {
       readonly name: string;
       readonly scrapCost: number;
       readonly bonusScrap: number;
+      readonly bonusEveryNthClick: number;
     };
   };
   readonly automation: {
@@ -76,6 +77,7 @@ export const BALANCE = {
       name: 'Scrap Magnet',
       scrapCost: 25,
       bonusScrap: 5,
+      bonusEveryNthClick: 10,
     },
   },
   automation: {

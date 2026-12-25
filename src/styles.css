@@ -1,17 +1,29 @@
 :root {
   /* Stage 1 — Dead Air palette anchors from ART.md */
-  --ash-mid: #6e6a63;
-  --ash-light: #8a857c;
-  --ash-dark: #4a4742;
-  --dust-sky: #a39c90;
+  --s1-ash-mid: #6e6a63;
+  --s1-ash-light: #8a857c;
+  --s1-ash-dark: #4a4742;
+  --s1-dust-sky: #a39c90;
 
-  /* Quiet neutral tones derived for shell contrast */
+  /* Stage 2 — First Water palette anchors from ART.md */
+  --s2-slate: #4e6e6b;
+  --s2-teal: #6e8f8a;
+  --s2-meltwater: #9fb8b2;
+
+  /* Stage 3 — First Green palette anchors from ART.md */
+  --s3-moss: #6c7a4a;
+  --s3-sage: #8a9a5b;
+
+  /* Quiet neutral tones for management shell */
   --panel-bg: #2f2d2a;
   --panel-surface: #3a3733;
+  --panel-surface-hover: #44403b;
   --panel-border: #55514b;
   --text-main: #e6e2da;
   --text-muted: #b0aaa0;
   --text-locked: #8f8a81;
+  --warn-bg: #544134;
+  --warn-text: #e7c29f;
 }
 
 *,
@@ -44,23 +56,47 @@ body {
   overflow: hidden;
 }
 
-/* ── Top ~60%: Stage 1 placeholder scene ─────────────────── */
+/* ── Top ~60%: Stage 1–3 placeholder scene (one composition) ─ */
 
 .scene-area {
   position: relative;
-  flex: 0 0 60%;
-  min-height: 0;
+  flex: 0 0 58%;
+  min-height: 210px;
   width: 100%;
   overflow: hidden;
-  background-color: var(--dust-sky);
-  border-bottom: 2px solid var(--ash-dark);
+  background-color: var(--s1-dust-sky);
+  border-bottom: 2px solid var(--s1-ash-dark);
 }
 
+.scene-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 900ms ease;
+  pointer-events: none;
+}
+
+.scene-layer.is-visible {
+  opacity: 1;
+}
+
+.scene-layer.stage-1 {
+  z-index: 1;
+}
+
+.scene-layer.stage-2 {
+  z-index: 2;
+}
+
+.scene-layer.stage-3 {
+  z-index: 3;
+}
+
+/* Shared composition geometry across all three stages */
 .scene-sky {
   position: absolute;
   inset: 0 0 58% 0;
   z-index: 0;
-  background: linear-gradient(180deg, var(--ash-light) 0%, var(--dust-sky) 70%, #b3aca0 100%);
 }
 
 .scene-horizon-haze {
@@ -68,9 +104,8 @@ body {
   left: 0;
   right: 0;
   top: 28%;
-  height: 15%;
+  height: 16%;
   z-index: 1;
-  background: linear-gradient(180deg, rgba(163, 156, 144, 0) 0%, rgba(138, 133, 124, 0.72) 100%);
 }
 
 .scene-distant-ridge {
@@ -78,9 +113,8 @@ body {
   left: -4%;
   right: -4%;
   top: 31%;
-  height: 12%;
+  height: 13%;
   z-index: 2;
-  background-color: var(--ash-light);
   clip-path: polygon(
     0% 78%,
     14% 48%,
@@ -93,48 +127,110 @@ body {
     100% 100%,
     0% 100%
   );
-  opacity: 0.82;
+  opacity: 0.85;
 }
 
 .scene-ground {
   position: absolute;
   inset: 42% 0 0 0;
   z-index: 3;
-  background: linear-gradient(180deg, var(--ash-light) 0%, var(--ash-mid) 52%, var(--ash-dark) 100%);
 }
 
-/* Center landmark: dry river channel receding toward the horizon */
-.dry-channel {
+/* Center landmark: wide, low meandering river channel receding toward the valley rim */
+.channel-group {
   position: absolute;
-  left: 34%;
-  top: 42%;
-  width: 32%;
-  height: 58%;
+  left: 20%;
+  top: 50%;
+  width: 60%;
+  height: 50%;
   z-index: 4;
-  background: linear-gradient(180deg, rgba(74, 71, 66, 0.55) 0%, #44413c 45%, #373430 100%);
-  clip-path: polygon(
-    49% 0%,
-    52% 0%,
-    56% 18%,
-    53% 38%,
-    64% 62%,
-    84% 100%,
-    16% 100%,
-    38% 66%,
-    45% 40%,
-    44% 18%
-  );
-  opacity: 0.92;
 }
 
-/* Left landmark: ruined data-center hall + toppled cooling tower */
+.channel-banks {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    47% 2%,
+    56% 2%,
+    63% 18%,
+    58% 36%,
+    69% 56%,
+    84% 78%,
+    96% 100%,
+    6% 100%,
+    22% 76%,
+    36% 54%,
+    44% 34%,
+    43% 16%
+  );
+}
+
+.channel-bed {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    49% 4%,
+    54% 4%,
+    59% 20%,
+    53% 38%,
+    62% 58%,
+    76% 80%,
+    84% 100%,
+    18% 100%,
+    31% 78%,
+    42% 56%,
+    47% 36%,
+    46% 18%
+  );
+}
+
+.channel-streak {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    50.5% 8%,
+    52.5% 8%,
+    55% 24%,
+    50% 42%,
+    56% 62%,
+    66% 84%,
+    69% 100%,
+    38% 100%,
+    43% 80%,
+    46% 60%,
+    49% 40%,
+    49% 22%
+  );
+  opacity: 0.45;
+}
+
+/* Left landmark: angular dead data-center hall + toppled cooling tower */
 .ruin-group {
   position: absolute;
-  left: 5%;
-  bottom: 10%;
+  left: 4%;
+  bottom: 9%;
   width: 34%;
   height: 44%;
   z-index: 5;
+}
+
+.ruin-group.is-shaking {
+  animation: ruin-shake 170ms ease-out;
+}
+
+@keyframes ruin-shake {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-3px, 1px);
+  }
+  60% {
+    transform: translate(3px, -1px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
 }
 
 .ruin-hall {
@@ -143,7 +239,6 @@ body {
   bottom: 0;
   width: 64%;
   height: 78%;
-  background-color: var(--ash-dark);
   clip-path: polygon(
     0% 100%,
     0% 16%,
@@ -158,35 +253,36 @@ body {
   );
 }
 
-.ruin-break-left {
+.ruin-rib {
   position: absolute;
-  left: 10%;
-  bottom: 36%;
-  width: 16%;
-  height: 16%;
-  background-color: var(--ash-mid);
-  opacity: 0.55;
+  bottom: 8%;
+  width: 3%;
+  height: 44%;
+  opacity: 0.45;
 }
 
-.ruin-break-right {
-  position: absolute;
-  left: 34%;
-  bottom: 24%;
-  width: 14%;
-  height: 22%;
-  background-color: var(--ash-mid);
-  opacity: 0.4;
+.ruin-rib-1 {
+  left: 13%;
+}
+
+.ruin-rib-2 {
+  left: 26%;
+  height: 36%;
+}
+
+.ruin-rib-3 {
+  left: 41%;
+  height: 40%;
 }
 
 .cooling-tower {
   position: absolute;
-  left: 54%;
+  left: 55%;
   bottom: 0;
-  width: 44%;
-  height: 30%;
-  background-color: var(--ash-dark);
+  width: 42%;
+  height: 28%;
   clip-path: polygon(0% 34%, 82% 10%, 100% 18%, 94% 100%, 0% 100%);
-  transform: rotate(7deg);
+  transform: rotate(6deg);
   transform-origin: bottom left;
 }
 
@@ -195,7 +291,7 @@ body {
   position: absolute;
   right: 0;
   bottom: 8%;
-  width: 36%;
+  width: 35%;
   height: 52%;
   z-index: 5;
 }
@@ -206,7 +302,6 @@ body {
   bottom: 0;
   width: 112%;
   height: 46%;
-  background-color: var(--ash-dark);
   border-radius: 62% 38% 0 0 / 100% 100% 0 0;
 }
 
@@ -228,14 +323,12 @@ body {
   width: 5px;
   height: 92%;
   transform: translateX(-50%);
-  background-color: #3a3733;
   border-radius: 3px 3px 1px 1px;
 }
 
 .tree-branch {
   position: absolute;
   left: 50%;
-  background-color: #3a3733;
   border-radius: 2px;
   transform-origin: bottom center;
 }
@@ -261,16 +354,253 @@ body {
   transform: translateX(-50%) rotate(-18deg);
 }
 
-/* Foreground strip */
 .scene-foreground {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 11%;
+  height: 10%;
   z-index: 6;
-  background: linear-gradient(180deg, rgba(68, 65, 60, 0.25) 0%, rgba(56, 53, 49, 0.85) 100%);
   pointer-events: none;
+}
+
+/* ── Stage 1 palette — Dead Air ──────────────────────────── */
+.stage-1 .scene-sky {
+  background: linear-gradient(180deg, var(--s1-ash-light) 0%, var(--s1-dust-sky) 70%, #b3aca0 100%);
+}
+.stage-1 .scene-horizon-haze {
+  background: linear-gradient(180deg, rgba(163, 156, 144, 0) 0%, rgba(138, 133, 124, 0.72) 100%);
+}
+.stage-1 .scene-distant-ridge {
+  background-color: var(--s1-ash-light);
+}
+.stage-1 .scene-ground {
+  background: linear-gradient(180deg, var(--s1-ash-light) 0%, var(--s1-ash-mid) 52%, var(--s1-ash-dark) 100%);
+}
+.stage-1 .channel-banks {
+  background: linear-gradient(180deg, rgba(110, 106, 99, 0.2) 0%, #5c5852 45%, #4e4b46 100%);
+}
+.stage-1 .channel-bed {
+  background: linear-gradient(180deg, rgba(74, 71, 66, 0.25) 0%, var(--s1-ash-dark) 42%, #3d3a36 100%);
+}
+.stage-1 .channel-streak {
+  background: linear-gradient(180deg, rgba(138, 133, 124, 0) 0%, var(--s1-ash-mid) 55%, #55514b 100%);
+}
+.stage-1 .ruin-hall,
+.stage-1 .cooling-tower,
+.stage-1 .hill {
+  background-color: var(--s1-ash-dark);
+}
+.stage-1 .ruin-rib {
+  background-color: #36332f;
+}
+.stage-1 .tree-trunk,
+.stage-1 .tree-branch {
+  background-color: #3a3733;
+}
+.stage-1 .scene-foreground {
+  background: linear-gradient(180deg, rgba(74, 71, 66, 0.18) 0%, rgba(56, 53, 49, 0.8) 100%);
+}
+
+/* ── Stage 2 palette — First Water ───────────────────────── */
+.stage-2 .scene-sky {
+  background: linear-gradient(180deg, #8e8a82 0%, #a5a29b 62%, #bfc4be 100%);
+}
+.stage-2 .scene-horizon-haze {
+  background: linear-gradient(180deg, rgba(191, 196, 190, 0) 0%, rgba(159, 184, 178, 0.5) 100%);
+}
+.stage-2 .scene-distant-ridge {
+  background-color: #7c8985;
+}
+.stage-2 .scene-ground {
+  background: linear-gradient(180deg, #7e8a85 0%, var(--s2-teal) 48%, var(--s2-slate) 100%);
+}
+.stage-2 .channel-banks {
+  background: linear-gradient(180deg, rgba(110, 143, 138, 0.3) 0%, var(--s2-slate) 45%, #3d5956 100%);
+}
+.stage-2 .channel-bed {
+  background: linear-gradient(180deg, rgba(159, 184, 178, 0.45) 0%, var(--s2-meltwater) 42%, #86a7a1 100%);
+}
+.stage-2 .channel-streak {
+  background: linear-gradient(180deg, rgba(215, 228, 224, 0.1) 0%, #c8dbd6 50%, #b2cbc5 100%);
+  opacity: 0.65;
+}
+.stage-2 .ruin-hall,
+.stage-2 .cooling-tower,
+.stage-2 .hill {
+  background-color: #3e4e4c;
+}
+.stage-2 .ruin-rib {
+  background-color: #2f3c3a;
+}
+.stage-2 .tree-trunk,
+.stage-2 .tree-branch {
+  background-color: #34403e;
+}
+.stage-2 .scene-foreground {
+  background: linear-gradient(180deg, rgba(62, 78, 76, 0.15) 0%, rgba(44, 62, 60, 0.78) 100%);
+}
+
+/* ── Stage 3 palette — First Green (moss/sage at banks only) ─ */
+.stage-3 .scene-sky {
+  background: linear-gradient(180deg, #8e8c84 0%, #a7a69f 62%, #c2c8c1 100%);
+}
+.stage-3 .scene-horizon-haze {
+  background: linear-gradient(180deg, rgba(194, 200, 193, 0) 0%, rgba(159, 184, 178, 0.45) 100%);
+}
+.stage-3 .scene-distant-ridge {
+  background-color: #7c8985;
+}
+.stage-3 .scene-ground {
+  background: linear-gradient(180deg, #7e8a85 0%, var(--s2-teal) 48%, var(--s2-slate) 100%);
+}
+.stage-3 .channel-banks {
+  background: linear-gradient(180deg, rgba(110, 143, 138, 0.3) 0%, var(--s2-slate) 45%, #3d5956 100%);
+}
+.stage-3 .channel-bed {
+  background: linear-gradient(180deg, rgba(159, 184, 178, 0.45) 0%, var(--s2-meltwater) 42%, #86a7a1 100%);
+}
+.stage-3 .channel-streak {
+  background: linear-gradient(180deg, rgba(215, 228, 224, 0.1) 0%, #c8dbd6 50%, #b2cbc5 100%);
+  opacity: 0.65;
+}
+.stage-3 .ruin-hall,
+.stage-3 .cooling-tower,
+.stage-3 .hill {
+  background-color: #3e4e4c;
+}
+.stage-3 .ruin-rib {
+  background-color: #2f3c3a;
+}
+.stage-3 .tree-trunk,
+.stage-3 .tree-branch {
+  background-color: #34403e;
+}
+.stage-3 .scene-foreground {
+  background: linear-gradient(180deg, rgba(62, 78, 76, 0.15) 0%, rgba(44, 62, 60, 0.72) 100%);
+}
+
+/* Discrete moss & sage patches strictly hugging the water's edge */
+.moss-patches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.moss-patch {
+  position: absolute;
+  border-radius: 58% 42% 48% 52% / 65% 60% 40% 35%;
+}
+
+.moss-left-far {
+  left: 38%;
+  top: 26%;
+  width: 9%;
+  height: 11%;
+  background-color: var(--s3-moss);
+  opacity: 0.85;
+}
+
+.moss-left-mid {
+  left: 29%;
+  top: 50%;
+  width: 14%;
+  height: 15%;
+  background-color: var(--s3-sage);
+  opacity: 0.9;
+}
+
+.moss-left-near {
+  left: 11%;
+  top: 76%;
+  width: 18%;
+  height: 18%;
+  background: linear-gradient(135deg, var(--s3-sage) 0%, var(--s3-moss) 100%);
+  opacity: 0.92;
+}
+
+.moss-right-far {
+  left: 55%;
+  top: 30%;
+  width: 9%;
+  height: 11%;
+  background-color: var(--s3-sage);
+  opacity: 0.82;
+}
+
+.moss-right-mid {
+  left: 60%;
+  top: 56%;
+  width: 15%;
+  height: 15%;
+  background-color: var(--s3-moss);
+  opacity: 0.9;
+}
+
+.moss-right-near {
+  left: 72%;
+  top: 79%;
+  width: 20%;
+  height: 17%;
+  background: linear-gradient(225deg, var(--s3-sage) 0%, var(--s3-moss) 100%);
+  opacity: 0.92;
+}
+
+/* Interactive ruin overlay & floaters */
+.ruin-hit-area {
+  position: absolute;
+  left: 4%;
+  bottom: 9%;
+  width: 34%;
+  height: 44%;
+  z-index: 8;
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.ruin-hit-area:focus-visible {
+  outline: 2px solid var(--text-main);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.floater-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.click-floater {
+  position: absolute;
+  transform: translate(-50%, 0);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #f4f1ea;
+  text-shadow: 0 1px 3px rgba(25, 23, 20, 0.9);
+  white-space: nowrap;
+  animation: floater-rise 720ms ease-out forwards;
+}
+
+.click-floater.is-bonus {
+  color: #f3dfb0;
+  font-size: 0.88rem;
+}
+
+@keyframes floater-rise {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -32px);
+  }
 }
 
 .scene-label {
@@ -289,25 +619,33 @@ body {
   border-radius: 3px;
 }
 
-/* ── Bottom ~40%: Management panel shell ─────────────────── */
+/* ── Bottom ~42%: Management panel ───────────────────────── */
 
 .management-panel {
-  flex: 1 1 40%;
+  flex: 1 1 42%;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem 1rem;
+  gap: 0.55rem;
+  padding: 0.7rem 1rem 0.9rem;
   background-color: var(--panel-bg);
+}
+
+.panel-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
 }
 
 .resource-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 0.6rem;
-  font-size: 0.95rem;
+  gap: 0.25rem 0.55rem;
+  font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -319,6 +657,11 @@ body {
   font-weight: 600;
 }
 
+.resource-rate {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 .resource-sep {
   color: var(--text-muted);
 }
@@ -328,8 +671,63 @@ body {
 }
 
 .resource-lock-note {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
+}
+
+.reset-btn {
+  appearance: none;
+  padding: 0.25rem 0.55rem;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background-color: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.reset-btn:hover {
+  color: var(--text-main);
+  border-color: var(--s1-ash-light);
+}
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.82rem;
+  border-radius: 4px;
+  border: 1px solid var(--panel-border);
+  background-color: var(--panel-surface);
+}
+
+.status-banner[hidden] {
+  display: none;
+}
+
+.complete-banner {
+  border-color: var(--s3-sage);
+  background-color: #363e2d;
+  color: #dde6c8;
+  font-weight: 600;
+}
+
+.banner-dismiss {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0.2rem;
+}
+
+.banner-dismiss:hover {
+  color: var(--text-main);
 }
 
 .action-row {
@@ -339,22 +737,29 @@ body {
 
 .dismantle-btn {
   appearance: none;
-  padding: 0.55rem 1.25rem;
+  padding: 0.5rem 1.15rem;
   font: inherit;
   font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--text-muted);
-  background-color: var(--panel-surface);
-  border: 1px solid var(--panel-border);
+  font-size: 0.92rem;
+  color: var(--text-main);
+  background-color: #4b4741;
+  border: 1px solid var(--s1-ash-light);
   border-radius: 4px;
-  cursor: not-allowed;
-  opacity: 0.75;
+  cursor: pointer;
+}
+
+.dismantle-btn:hover {
+  background-color: #59544d;
+}
+
+.dismantle-btn:active {
+  transform: translateY(1px);
 }
 
 .panel-columns {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.75rem;
+  gap: 0.65rem;
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -362,70 +767,208 @@ body {
 .panel-box {
   display: flex;
   flex-direction: column;
-  min-height: 4.5rem;
-  padding: 0.65rem 0.75rem;
+  min-height: 0;
+  padding: 0.48rem 0.65rem;
   background-color: var(--panel-surface);
   border: 1px solid var(--panel-border);
   border-radius: 4px;
 }
 
 .panel-heading {
-  margin: 0 0 0.4rem;
-  font-size: 0.8rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
-.upgrades-list,
-.fern-log {
-  flex: 1 1 auto;
-  min-height: 2rem;
+.upgrades-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.upgrade-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.36rem 0.55rem;
+  font: inherit;
+  color: var(--text-main);
+  background-color: #34312d;
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.upgrade-row[hidden] {
+  display: none;
+}
+
+.upgrade-row:hover:not(:disabled) {
+  background-color: var(--panel-surface-hover);
+  border-color: var(--s1-ash-light);
+}
+
+.upgrade-row:disabled {
+  color: var(--text-locked);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.upgrade-row.is-gate {
+  border-color: #7c8d89;
+  background-color: #313b39;
+}
+
+.upgrade-row.is-gate:hover:not(:disabled) {
+  background-color: #3b4946;
+}
+
+.upgrade-row.is-owned {
+  opacity: 0.6;
+}
+
+.upgrade-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.upgrade-title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.upgrade-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.upgrade-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.upgrade-cost {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.upgrade-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.08rem 0.35rem;
+  border-radius: 3px;
+}
+
+.upgrade-badge.is-warning {
+  background-color: var(--warn-bg);
+  color: var(--warn-text);
 }
 
 .fern-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  overflow-y: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+
+.fern-entry {
+  margin: 0;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(138, 133, 124, 0.22);
+}
+
+.fern-entry:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 @media (min-width: 720px) {
   .management-panel {
-    padding: 1rem 1.5rem 1.25rem;
+    padding: 0.8rem 1.35rem 1rem;
   }
 
   .panel-columns {
-    grid-template-columns: 1.2fr 1fr;
-    gap: 1rem;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 0.85rem;
+  }
+}
+
+@media (max-width: 719px) {
+  .panel-columns {
+    flex: 0 0 auto;
+  }
+
+  .upgrades-list,
+  .fern-log {
+    overflow-y: visible;
   }
 }
 
 @media (max-width: 420px) {
+  .scene-area {
+    flex: 0 0 54%;
+  }
+
   .scene-label {
     font-size: 0.7rem;
     padding: 0.2rem 0.4rem;
   }
 
-  .ruin-group {
-    left: 3%;
+  .ruin-group,
+  .ruin-hit-area {
+    left: 2%;
     width: 38%;
   }
 
+  .channel-group {
+    left: 16%;
+    width: 68%;
+  }
+
   .hill-group {
-    width: 40%;
+    width: 39%;
   }
 
   .management-panel {
-    padding: 0.7rem 0.75rem 0.85rem;
-    gap: 0.6rem;
+    padding: 0.6rem 0.7rem 0.8rem;
+    gap: 0.5rem;
   }
 
   .resource-bar {
-    font-size: 0.875rem;
-    gap: 0.25rem 0.45rem;
+    font-size: 0.84rem;
+    gap: 0.2rem 0.4rem;
   }
 
   .dismantle-btn {
     width: 100%;
+  }
+
+  .upgrade-row {
+    padding: 0.4rem 0.5rem;
+  }
+
+  .upgrade-cost {
+    font-size: 0.75rem;
   }
 }
