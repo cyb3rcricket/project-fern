@@ -1,4 +1,4 @@
-// Mirrors NUMBERS.md v0.1 — change NUMBERS.md and this file in the same commit.
+// Mirrors NUMBERS.md v0.2 — change NUMBERS.md and this file in the same commit.
 
 export interface BalanceConfig {
   readonly click: {
@@ -234,28 +234,28 @@ export const BALANCE = {
     scrubTheSky: {
       name: 'Scrub the Sky',
       scrapCost: 200,
-      lifeCost: 15,
+      lifeCost: 150,
       targetStage: 4,
       targetStageName: 'Open Sky',
     },
     wakeTheForest: {
       name: 'Wake the Forest',
-      scrapCost: 400,
-      lifeCost: 40,
+      scrapCost: 1200,
+      lifeCost: 1200,
       targetStage: 5,
       targetStageName: 'Wild Return',
     },
     raiseTheOutpost: {
       name: 'Raise the Outpost',
-      scrapCost: 1000,
-      lifeCost: 120,
+      scrapCost: 5000,
+      lifeCost: 4000,
       targetStage: 6,
       targetStageName: 'Living World',
     },
     depart: {
       name: 'Depart',
       requiredStage: 6,
-      lifetimeLifeRequired: 500,
+      lifetimeLifeRequired: 10000,
     },
   },
   restoration: {
