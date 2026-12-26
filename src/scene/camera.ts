@@ -84,4 +84,9 @@ export function bindCamera(
     { passive: false, signal },
   );
   move(pose);
+  return (yaw: number) => {
+    // Presets reset pitch and zoom to the original review framing.
+    pose = cameraPose(yaw, 0.31, 1);
+    move(pose);
+  };
 }

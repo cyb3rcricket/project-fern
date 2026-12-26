@@ -155,7 +155,7 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
     },
     { signal: events.signal },
   );
-  bindCamera(
+  const setCamera = bindCamera(
     canvas,
     (p) => {
       pose = p;
@@ -173,7 +173,14 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
   host.classList.add('has-plot');
   id = requestAnimationFrame(loop);
   return {
-    setStage(stage: number) {
+    setCamera,
+    setStage(stage: number, immediate = false) {
+      if (immediate) {
+        // A scrub uses the same float interpolation in paint(), with no ease.
+        from = target = current = stage;
+        changedAt = performance.now();
+        return;
+      }
       if (stage === target) return;
       from = current;
       target = stage;

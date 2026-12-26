@@ -1,4 +1,6 @@
 import { BALANCE } from './balance';
+import { cssStageWeights } from './dev/stage-preview';
+import { mountStageScrubber } from './dev/stage-scrubber';
 import {
   FERN_ENTRIES,
   getClickScrap,
@@ -724,6 +726,8 @@ export function mountApp(root: HTMLElement, controller: GameController): AppView
   });
 
   ruinHit.addEventListener('click', (event: MouseEvent) => {
+    // Preview camera interaction must not dismantle the actual ruin.
+    if (scrubber.active) return;
     const rect = scene.getBoundingClientRect();
     let xPct = 18;
     let yPct = 52;
@@ -736,10 +740,37 @@ export function mountApp(root: HTMLElement, controller: GameController): AppView
 
   // Keep the CSS layers current even when covered. Context loss can reveal
   // them immediately, without replaying a purchase or touching the save.
-  let plot: { setStage(stage: number): void } | undefined;
+  let plot: { setStage(stage: number, immediate?: boolean): void; setCamera(yaw: number): void } | undefined;
+  let realStage = controller.getState().stage;
+  let previewStage: number | null = null;
+  const layers = [stage1Layer, stage2Layer, stage3Layer, stage4Layer, stage5Layer, stage6Layer];
+  const scrubber = mountStageScrubber(scene, {
+    realStage: () => realStage,
+    render(stage) {
+      previewStage = stage;
+      if (stage === null) {
+        // The real CSS classes keep updating beneath the preview. Flush the
+        // restored opacity while transitions are disabled so closing snaps.
+        for (const layer of layers) layer.style.removeProperty('opacity');
+        void scene.offsetWidth;
+        scene.classList.remove('is-previewing');
+        plot?.setStage(realStage, true);
+      } else {
+        scene.classList.add('is-previewing');
+        cssStageWeights(stage).forEach((weight, i) => {
+          layers[i].style.opacity = String(weight);
+        });
+        plot?.setStage(stage, true);
+      }
+    },
+    camera(yaw) {
+      plot?.setCamera(yaw);
+    },
+  });
   if ('WebGL2RenderingContext' in window) {
     void import('./scene/diorama').then(({ mountDiorama }) => {
-      plot = mountDiorama(scene, ruinHit, controller.getState().stage);
+      plot = mountDiorama(scene, ruinHit, previewStage ?? realStage);
+      scrubber.sync();
     }).catch(error => console.warn('Keeping the CSS landscape', error));
   }
 
@@ -753,14 +784,16 @@ export function mountApp(root: HTMLElement, controller: GameController): AppView
       const stage5Unlocked = state.stage >= BALANCE.gates.wakeTheForest.targetStage;
       const stage6Unlocked = state.stage >= BALANCE.gates.raiseTheOutpost.targetStage;
 
-      plot?.setStage(state.stage);
-      // Crossfade stage layers
+      realStage = state.stage;
+      // Crossfade real stage layers, even while preview overrides opacity.
       stage2Layer.classList.toggle('is-visible', stage2Unlocked);
       stage3Layer.classList.toggle('is-visible', stage3Unlocked);
       stage4Layer.classList.toggle('is-visible', stage4Unlocked);
       stage5Layer.classList.toggle('is-visible', stage5Unlocked);
       stage6Layer.classList.toggle('is-visible', stage6Unlocked);
       stageLabel.textContent = getStageLabel(state.stage);
+      scrubber.sync();
+      if (!scrubber.active) plot?.setStage(state.stage);
 
       // Resources
       scrapVal.textContent = String(Math.floor(state.scrap));

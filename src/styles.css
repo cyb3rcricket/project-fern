@@ -1428,3 +1428,48 @@ body {
   touch-action: none;
   cursor: grab;
 }
+
+/* Internal preview only. Give the controls their own strip above the scene. */
+.scene-area.is-previewing { flex: 1 1 58%; }
+.is-previewing .scene-layer { transition: none; }
+.is-previewing .scene-label { visibility: hidden; }
+.is-previewing .ruin-hit-area { pointer-events: none; }
+.stage-scrubber {
+  flex: 0 0 auto;
+  align-self: center;
+  width: min(720px, 100%);
+  padding: 0.35rem 0.65rem;
+  border-bottom: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  color: var(--text-main);
+  font-size: 0.75rem;
+}
+.scrubber-header, .scrubber-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+.scrubber-header span { color: var(--text-muted); margin-right: auto; }
+.stage-scrubber output { display: block; font-variant-numeric: tabular-nums; }
+.stage-scrubber input {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0 0;
+  accent-color: var(--s3-sage);
+  cursor: ew-resize;
+}
+.scrubber-ticks { display: flex; justify-content: space-between; padding: 0 0.25rem; color: var(--text-muted); }
+.scrubber-controls > div { display: flex; gap: 0.25rem; }
+.stage-scrubber button {
+  font: inherit;
+  color: inherit;
+  background: var(--panel-surface);
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  padding: 0.22rem 0.45rem;
+  cursor: pointer;
+}
+.stage-scrubber button:hover:not(:disabled) { background: var(--panel-surface-hover); }
+.stage-scrubber button:disabled { opacity: 0.45; cursor: default; }
