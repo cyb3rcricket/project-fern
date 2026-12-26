@@ -493,10 +493,10 @@ describe('v1 items: tools, bots, power, and restoration', () => {
 describe('Stages 4–6 gates, lifetime Life tracking, and Depart', () => {
   it('deducts Scrap and Life for Stages 4–6 gates, refuses early/rebuy, and checks lifetime Life on Depart', () => {
     const state = createInitialState();
-    state.scrap = 5000;
+    state.scrap = 10000;
     state.energy = 100;
-    state.life = 200;
-    state.lifetimeLifeEarned = 200;
+    state.life = 6000;
+    state.lifetimeLifeEarned = 6000;
 
     // Cannot buy Stage 4–6 or Depart before earlier stages
     expect(buyScrubTheSkyGate(state)).toBe(false);
@@ -507,47 +507,47 @@ describe('Stages 4–6 gates, lifetime Life tracking, and Depart', () => {
     expect(buyIceDamGate(state)).toBe(true);
     expect(buySowTheBanksGate(state)).toBe(true);
 
-    // Stage 4: Scrub the Sky (200 Scrap + 15 Life)
+    // Stage 4: Scrub the Sky (200 Scrap + 150 Life)
     const scrapBefore4 = state.scrap;
     const lifeBefore4 = state.life;
     expect(buyScrubTheSkyGate(state)).toBe(true);
     expect(scrapBefore4 - state.scrap).toBe(200);
-    expect(lifeBefore4 - state.life).toBe(15);
-    expect(state.lifetimeLifeEarned).toBe(200); // lifetime never decreases
+    expect(lifeBefore4 - state.life).toBe(150);
+    expect(state.lifetimeLifeEarned).toBe(6000); // lifetime never decreases
     expect(state.stage).toBe(4);
     expect(buyScrubTheSkyGate(state)).toBe(false);
 
-    // Stage 5: Wake the Forest (400 Scrap + 40 Life)
+    // Stage 5: Wake the Forest (1,200 Scrap + 1,200 Life)
     const scrapBefore5 = state.scrap;
     const lifeBefore5 = state.life;
     expect(buyWakeTheForestGate(state)).toBe(true);
-    expect(scrapBefore5 - state.scrap).toBe(400);
-    expect(lifeBefore5 - state.life).toBe(40);
+    expect(scrapBefore5 - state.scrap).toBe(1200);
+    expect(lifeBefore5 - state.life).toBe(1200);
     expect(state.stage).toBe(5);
     expect(buyWakeTheForestGate(state)).toBe(false);
 
-    // Stage 6: Raise the Outpost (1000 Scrap + 120 Life)
+    // Stage 6: Raise the Outpost (5,000 Scrap + 4,000 Life)
     const scrapBefore6 = state.scrap;
     const lifeBefore6 = state.life;
     expect(buyRaiseTheOutpostGate(state)).toBe(true);
-    expect(scrapBefore6 - state.scrap).toBe(1000);
-    expect(lifeBefore6 - state.life).toBe(120);
+    expect(scrapBefore6 - state.scrap).toBe(5000);
+    expect(lifeBefore6 - state.life).toBe(4000);
     expect(state.stage).toBe(6);
     expect(buyRaiseTheOutpostGate(state)).toBe(false);
 
-    // Depart refuses while lifetimeLifeEarned < 500
-    expect(state.lifetimeLifeEarned).toBe(200);
+    // Depart refuses while lifetimeLifeEarned < 10,000
+    expect(state.lifetimeLifeEarned).toBe(6000);
     expect(buyDepartGate(state)).toBe(false);
 
-    // Depart succeeds when Outpost raised AND lifetimeLifeEarned >= 500,
-    // even if current Life balance is < 500 due to gate spending (175 spent -> 325 current)
-    state.life = 325;
-    state.lifetimeLifeEarned = 500;
+    // Depart succeeds when Outpost raised AND lifetimeLifeEarned >= 10,000,
+    // even if current Life balance is < 10,000 due to gate spending (5,350 spent -> 4,650 current)
+    state.life = 4650;
+    state.lifetimeLifeEarned = 10000;
     state.elapsedSeconds = 9999;
     expect(buyDepartGate(state)).toBe(true);
     expect(state.planetComplete).toBe(true);
     expect(state.planetCompletedAtSeconds).toBe(9999);
-    expect(state.life).toBe(325); // Depart does not deduct Life
+    expect(state.life).toBe(4650); // Depart does not deduct Life
     expect(buyDepartGate(state)).toBe(false);
 
     // Sandbox continues after Depart
@@ -892,12 +892,17 @@ describe('full-game pacing simulation (report only, no balance retuning)', () =>
     const activeOnly = runFullGameSim(false);
     const withOffline = runFullGameSim(true);
 
+    const postOfflineActive =
+      withOffline.departSeconds !== null && withOffline.stage4Seconds !== null
+        ? withOffline.departSeconds - withOffline.stage4Seconds
+        : null;
+
     console.log('\n=== FULL-GAME PACING SIMULATION (@ 1.5 clicks/sec, cheapest productive policy) ===');
     console.log(
       `Active-only | S2 First Water: ${fmtTime(activeOnly.stage2Seconds)} | S3 First Green: ${fmtTime(activeOnly.stage3Seconds)} | S4 Open Sky: ${fmtTime(activeOnly.stage4Seconds)} | S5 Wild Return: ${fmtTime(activeOnly.stage5Seconds)} | S6 Living World: ${fmtTime(activeOnly.stage6Seconds)} | Depart: ${fmtTime(activeOnly.departSeconds)}`,
     );
     console.log(
-      `With 8h offline @ S3->S4 | S2: ${fmtTime(withOffline.stage2Seconds)} | S3: ${fmtTime(withOffline.stage3Seconds)} | S4: ${fmtTime(withOffline.stage4Seconds)} | (+${withOffline.offlineScrapGained.toFixed(0)} Scrap, +${withOffline.offlineLifeGained.toFixed(1)} Life offline) | S5: ${fmtTime(withOffline.stage5Seconds)} | S6: ${fmtTime(withOffline.stage6Seconds)} | Depart active: ${fmtTime(withOffline.departSeconds)}`,
+      `With 8h offline @ S3->S4 | S2: ${fmtTime(withOffline.stage2Seconds)} | S3: ${fmtTime(withOffline.stage3Seconds)} | S4: ${fmtTime(withOffline.stage4Seconds)} | (+${withOffline.offlineScrapGained.toFixed(0)} Scrap, +${withOffline.offlineLifeGained.toFixed(1)} Life offline) | S5: ${fmtTime(withOffline.stage5Seconds)} | S6: ${fmtTime(withOffline.stage6Seconds)} | Depart active: ${fmtTime(withOffline.departSeconds)} | Post-offline active: ${fmtTime(postOfflineActive)}`,
     );
 
     expect(activeOnly.stage2Seconds).not.toBeNull();
