@@ -734,6 +734,15 @@ export function mountApp(root: HTMLElement, controller: GameController): AppView
     handleDismantle(controller.dismantle(), xPct, yPct);
   });
 
+  // Keep the CSS layers current even when covered. Context loss can reveal
+  // them immediately, without replaying a purchase or touching the save.
+  let plot: { setStage(stage: number): void } | undefined;
+  if ('WebGL2RenderingContext' in window) {
+    void import('./scene/diorama').then(({ mountDiorama }) => {
+      plot = mountDiorama(scene, ruinHit, controller.getState().stage);
+    }).catch(error => console.warn('Keeping the CSS landscape', error));
+  }
+
   let renderedFernKey = '';
 
   const view: AppView = {
@@ -744,6 +753,7 @@ export function mountApp(root: HTMLElement, controller: GameController): AppView
       const stage5Unlocked = state.stage >= BALANCE.gates.wakeTheForest.targetStage;
       const stage6Unlocked = state.stage >= BALANCE.gates.raiseTheOutpost.targetStage;
 
+      plot?.setStage(state.stage);
       // Crossfade stage layers
       stage2Layer.classList.toggle('is-visible', stage2Unlocked);
       stage3Layer.classList.toggle('is-visible', stage3Unlocked);
