@@ -138,3 +138,25 @@ export function cameraPose(yaw: number, pitch: number, zoom: number) {
     zoom: clamp(zoom, 0.9, 1.32),
   };
 }
+
+// One visual coordinate for earned play and scrubbing. No clock or prior frame.
+export function sampleStage(input: number) {
+  const stage = Number.isNaN(input) ? 1 : clamp(input, 1, stages.length);
+  const lower = Math.floor(stage);
+  const a = stages[lower - 1], b = stages[Math.ceil(stage) - 1];
+  const t = stage - lower;
+  // Let sky and light lead by at most 0.08 of a stage, with exact endpoints.
+  const atmosphere = t + 0.32 * t * (1 - t);
+  return {
+    stage, a, b, t, atmosphere,
+    water: mix(a.water, b.water, t),
+    depth: mix(a.depth, b.depth, t),
+    cover: mix(a.cover, b.cover, t),
+    crown: mix(a.crown, b.crown, t),
+    bays: mix(a.bays, b.bays, t),
+    lights: mix(a.lights, b.lights, t),
+    dust: mix(a.dust, b.dust, t),
+    petals: mix(a.petals, b.petals, t),
+    birds: mix(a.birds, b.birds, t),
+  };
+}

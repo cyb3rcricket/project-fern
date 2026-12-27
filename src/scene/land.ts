@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { Batch, randomSequence, type XYZ } from './geometry';
-import { clamp, mix, stages } from './stages';
+import { clamp, mix, sampleStage } from './stages';
 import { surfaceTone } from './materials';
 
 import { bend, width, radius, height, rows, cutaway, shoreStones } from './terrain';
@@ -199,12 +199,8 @@ export function land(root: T.Scene) {
       stream: T.Color,
       stage: number,
       haze: T.Color,
+      remaining = sampleStage(stage).bays,
     ) {
-      const remaining = mix(
-        stages[Math.floor(stage) - 1].bays,
-        stages[Math.ceil(stage) - 1].bays,
-        stage % 1,
-      );
       const canopy = clamp(stage - 4);
       coverWeights.forEach((weight, i) => {
         const m = clamp((cover - weight) * 8);

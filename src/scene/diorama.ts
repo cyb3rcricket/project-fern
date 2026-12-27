@@ -5,7 +5,7 @@ import { hall, tree } from './landmarks';
 import { life } from './life';
 import { makeSky } from './sky';
 import { makeLighting } from './lighting';
-import { cameraPose, mix, stages, transition } from './stages';
+import { cameraPose, sampleStage, transition } from './stages';
 
 export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initial: number) {
   const canvas = document.createElement('canvas');
@@ -55,11 +55,9 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
     return ray.intersectObjects(ruin.hitMeshes, false).length > 0;
   }
   function paint() {
-    const a = stages[Math.floor(current) - 1],
-      b = stages[Math.ceil(current) - 1],
-      t = current % 1;
-    const color = (x: string, y: string) => new T.Color(x).lerp(new T.Color(y), t);
-    const value = (x: number, y: number) => mix(x, y, t);
+    const frame = sampleStage(current);
+    const { a, b, t, atmosphere, stage } = frame;
+    const color = (x: string, y: string, blend = t) => new T.Color(x).lerp(new T.Color(y), blend);
     if (dirty) {
       const { yaw, pitch, zoom } = pose;
       const focus = 2.04;
@@ -74,11 +72,11 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
       camera.zoom = zoom / (1 + 0.32 * Math.abs(yaw) + 0.55 * Math.max(0, pitch - 0.31));
       camera.updateProjectionMatrix();
     }
-    const haze = color(a.haze, b.haze);
+    const haze = color(a.haze, b.haze, atmosphere);
     sky.paint(
-      color(a.sky, b.sky).getStyle(),
+      color(a.sky, b.sky, atmosphere).getStyle(),
       haze.getStyle(),
-      current,
+      stage,
       pose.yaw,
       360 -
         (720 * (5.5 * Math.sin(pose.pitch) - 1.8 * Math.cos(pose.pitch)) * camera.zoom) /
@@ -87,20 +85,21 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
     );
     if (lastStage !== current) {
       const green = color(a.leaf, b.leaf);
-      lighting.paint(a, b, t, current, haze);
+      lighting.paint(a, b, atmosphere, stage, haze);
       valley.paint(
         color(a.soil, b.soil),
         green,
-        value(a.cover, b.cover),
-        value(a.water, b.water),
-        value(a.depth, b.depth),
+        frame.cover,
+        frame.water,
+        frame.depth,
         color(a.stream, b.stream),
-        current,
+        stage,
         haze,
+        frame.bays,
       );
-      ruin.paint(value(a.bays, b.bays), value(a.lights, b.lights));
-      oak(value(a.crown, b.crown), green);
-      air.paint(value(a.dust, b.dust), value(a.petals, b.petals), value(a.birds, b.birds));
+      ruin.paint(frame.bays, frame.lights);
+      oak(frame.crown, green);
+      air.paint(frame.dust, frame.petals, frame.birds);
       lastStage = current;
     }
     dirty = false;
