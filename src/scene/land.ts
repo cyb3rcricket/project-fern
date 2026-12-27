@@ -1,9 +1,10 @@
 import * as T from 'three';
 import { Batch, randomSequence, type XYZ } from './geometry';
-import { clamp, mix } from './stages';
+import { clamp, mix, stages } from './stages';
 import { surfaceTone } from './materials';
 
 import { bend, width, radius, height, rows, cutaway, shoreStones } from './terrain';
+import { firstBay, bayWidth } from './ruins';
 import { water } from './water';
 export { bend, height } from './terrain';
 
@@ -17,6 +18,7 @@ export function land(root: T.Scene) {
     bed = new Batch();
   const coverWeights: number[] = [];
   const damp: number[] = [];
+  const contactBay: number[] = [];
   const canopyShade: number[] = [];
   function face(a: XYZ, b: XYZ, c: XYZ) {
     const x = (a[0] + b[0] + c[0]) / 3,
@@ -29,11 +31,13 @@ export function land(root: T.Scene) {
       0.49 * exp(-((x - 6.67) ** 2 / 2 + (z + 1.32) ** 2 / 1.1)) -
       0.32 * exp(-((x + 3.5) ** 2 / 3 + (z - 1.6) ** 2 / 1.25));
     const wash = 0.96 + 0.13 * cos(1.6 * x + z) + 0.09 * sin(3 * z - x);
-    const tone = shadow * (contact ? 0.53 : 1) * (wash + (rand() - 0.5) * 0.12);
+    const tone = shadow * (wash + (rand() - 0.5) * 0.12);
     if (bank < 1.06) {
       bed.triangle(a, b, c, new T.Color('#ac9f89').multiplyScalar(tone * (1 - 0.41 * bank)));
     } else {
-      soil.triangle(a, b, c, new T.Color().multiplyScalar(tone));
+      const bay = Math.round((x - firstBay) / bayWidth);
+      contactBay.push(contact && bay >= 0 ? bay : -1);
+      soil.triangle(a, b, c, new T.Color().multiplyScalar(contact && bay < 0 ? tone * 0.53 : tone));
       canopyShade.push(exp(-((x - 5.45) ** 2 / 5.5 + (z + 1.2) ** 2 / 2.1)));
       damp.push(clamp((1.7 - bank) / 0.64));
       coverWeights.push(
@@ -137,10 +141,12 @@ export function land(root: T.Scene) {
       stage: number,
       haze: T.Color,
     ) {
+      const remaining = mix(stages[Math.floor(stage) - 1].bays, stages[Math.ceil(stage) - 1].bays, stage % 1);
       const canopy = clamp(stage - 4);
       coverWeights.forEach((weight, i) => {
         const m = clamp((cover - weight) * 8);
-        const shade = (1 - 0.42 * damp[i] * flow) * (1 - 0.52 * canopyShade[i] * canopy);
+        const contact = contactBay[i] < 0 ? 1 : 1 - 0.47 * clamp(remaining - contactBay[i]);
+        const shade = contact * (1 - 0.42 * damp[i] * flow) * (1 - 0.52 * canopyShade[i] * canopy);
         for (let j = i * 9; j < i * 9 + 9; j += 3) {
           const v = tones[j / 3] * shade;
           ground.array[j] = v * mix(ash.r, green.r, m);

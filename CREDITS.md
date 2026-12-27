@@ -14,6 +14,7 @@ If an asset isn't in this file, it doesn't ship.
 | Asset | Type | Tool / Source | Date | Prompt / Notes |
 |---|---|---|---|---|
 | Concept examples — Stage 1 "Dead Air", Stage 3 "First Green" (master), Stage 6 "Living World" | Scene art (concept, not production) | Muse image generation, art-directed by TommiBot from ART.md | Dec 25, 2026 | Painterly flat illustration, one valley composition in three states — ruined data-center hall + toppled cooling tower left, river channel center, hill + single tree right. Approved by Tommi Dec 25, 2026 as the reference composition for the production master pass. Files live in the project docs for now, not in this repo. |
+| Industrial ruin (V3) | Procedural 3D scene | Codex, TypeScript and Three.js | Dec 26, 2026 | Build a miniature data center with a broken roof, exposed racks, a hollow fallen cooling tower and five removable bays. Keep the western service block as the outpost. |
 
 ## Code & tools
 

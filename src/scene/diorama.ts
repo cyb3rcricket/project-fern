@@ -52,12 +52,7 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
       new T.Vector2((2 * (x - rect.left)) / rect.width - 1, 1 - (2 * (y - rect.top)) / rect.height),
       camera,
     );
-    return (
-      ray.intersectObjects(
-        ruin.hitMeshes.filter((m) => m.visible),
-        false,
-      ).length > 0
-    );
+    return ray.intersectObjects(ruin.hitMeshes, false).length > 0;
   }
   function paint() {
     const a = stages[Math.floor(current) - 1],
