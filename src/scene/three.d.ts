@@ -114,9 +114,12 @@ declare module 'three' {
   export class PointsMaterial extends Material {
     constructor(options: object);
     color: Color;
+    size: number;
   }
   export class Points extends Object3D {
     constructor(geometry: BufferGeometry, material: PointsMaterial);
+    geometry: BufferGeometry;
+    material: PointsMaterial;
     frustumCulled: boolean;
   }
   export class CanvasTexture {
@@ -128,9 +131,11 @@ declare module 'three' {
   export class SpriteMaterial extends Material {
     constructor(options: object);
     color: Color;
+    map: CanvasTexture | null;
   }
   export class Sprite extends Object3D {
     constructor(material: SpriteMaterial);
+    material: SpriteMaterial;
   }
   export class Raycaster {
     setFromCamera(coords: Vector2, camera: OrthographicCamera): void;

@@ -50,7 +50,11 @@ export function water(root: T.Scene, stones: ReturnType<typeof shoreStones>) {
   const pigment = river.geometry.attributes.color;
   // Tiny broken strokes use a separate seed and stay inside the moving banks.
   const centers: number[] = [];
+  const glintZ: number[] = [];
+  const glintPhase: number[] = [];
   let drift = 0;
+  let activeFlow = 0;
+  let activeFoam = false;
   for (let i = 0; i < 94; i++) {
     const row = 1 + Math.floor(rand() * (sections.length - 2));
     const s = sections[row], next = sections[row + 1];
@@ -61,10 +65,13 @@ export function water(root: T.Scene, stones: ReturnType<typeof shoreStones>) {
     const center = mix(s.center, next.center, t);
     const tip = mix(s.center, next.center, t + 0.25);
     centers.push(center, center, tip);
+    glintZ.push(z);
+    glintPhase.push(i * 1.17 + dx * 2.1);
     const tint = new T.Color().multiplyScalar(0.51 + rand() * 0.47);
     glints.triangle([center + dx - w, 0, z], [center + dx + w, 0, z],
       [tip + dx, 0, mix(s.z, next.z, t + 0.25)], tint);
   }
+  const stonePhases: number[] = [];
   for (const stone of stones) {
     if (stone.u >= 0.91) continue;
     // Crescent on the stream-facing side. Only exposed tips catch the light.
@@ -74,6 +81,7 @@ export function water(root: T.Scene, stones: ReturnType<typeof shoreStones>) {
     const start = -0.82 + rand() * 0.48;
     const arc = 0.78 + rand() * 0.68;
     const radius = 1.2 + rand() * 0.18;
+    stonePhases.push(z * 0.9 + x * 0.35 + start * 2);
     for (let i = 0; i < 5; i++) {
       const a = start + arc * i / 5, b = a + arc / 5;
       const inner = radius - 0.105 * Math.sin((i + 0.5) * Math.PI / 5);
@@ -83,10 +91,15 @@ export function water(root: T.Scene, stones: ReturnType<typeof shoreStones>) {
   }
   const sparkles = glints.mesh(root, false), foam = wakes.mesh(root, false);
   const shinePos = sparkles.geometry.attributes.position;
+  const shineColor = sparkles.geometry.attributes.color;
+  const glintBase = new Float32Array(shineColor.array);
+  const foamColor = foam.geometry.attributes.color;
   const warm = new T.Color('#ffd98a'), deep = new T.Color('#385b62'), pale = new T.Color('#d6e3cf');
   const pool = new T.Color(), sky = new T.Color(), tint = new T.Color();
   return {
     paint(flow: number, level: number, stream: T.Color, stage: number, haze: T.Color) {
+      activeFlow = flow;
+      activeFoam = flow > 0.91;
       river.mesh.visible = sparkles.mesh.visible = flow > 0;
       drift = 0.021 * flow;
       const extent = waterExtent(flow, level);
@@ -120,14 +133,40 @@ export function water(root: T.Scene, stones: ReturnType<typeof shoreStones>) {
         shinePos.array[j] = mix(centers[j / 3], glints.vertices[j], flow);
       }
       shinePos.needsUpdate = true;
+      shineColor.array.set(glintBase);
+      shineColor.needsUpdate = true;
       sparkles.mesh.position.y = level + 0.008;
       sparkles.material.color.set('#fff3d1').lerp(stream, 0.43).lerp(warm, dusk);
-      foam.mesh.visible = flow > 0.91;
+      foam.mesh.visible = activeFoam;
       foam.mesh.position.y = level + 0.012;
       foam.material.color.set('#ffffff').lerp(pool, 1).lerp(pale, 0.62 * clamp((flow - 0.91) / 0.09));
+      foamColor.array.fill(1);
+      foamColor.needsUpdate = true;
     },
     shimmer(t: number) {
+      if (activeFlow <= 0) {
+        sparkles.mesh.position.z = 0;
+        return;
+      }
       sparkles.mesh.position.z = drift * Math.sin(1.25 * t);
+      for (let i = 0; i < glintZ.length; i++) {
+        const pulse = 0.72 + 0.28 * Math.sin(1.85 * t - glintZ[i] * 1.15 + glintPhase[i]);
+        const base = i * 9;
+        for (let k = 0; k < 9; k++) shineColor.array[base + k] = glintBase[base + k] * pulse;
+      }
+      shineColor.needsUpdate = true;
+      if (activeFoam) {
+        for (let s = 0; s < stonePhases.length; s++) {
+          const phase = stonePhases[s];
+          for (let seg = 0; seg < 5; seg++) {
+            // Subtle highlight rolling downstream along each wet rock's crescent.
+            const roll = 0.68 + 0.32 * Math.sin(2.3 * t - seg * 0.78 + phase);
+            const base = (s * 5 + seg) * 18;
+            for (let k = 0; k < 18; k++) foamColor.array[base + k] = roll;
+          }
+        }
+        foamColor.needsUpdate = true;
+      }
     },
   };
 }

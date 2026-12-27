@@ -7,6 +7,19 @@ import { makeSky } from './sky';
 import { makeLighting } from './lighting';
 import { cameraPose, sampleStage, transition } from './stages';
 
+function disposeObject(object: T.Object3D, seen = new Set<object>()) {
+  for (const child of object.children) disposeObject(child, seen);
+  const mesh = object as Partial<T.Mesh>;
+  if (mesh.geometry && !seen.has(mesh.geometry)) {
+    seen.add(mesh.geometry);
+    mesh.geometry.dispose?.();
+  }
+  if (mesh.material && !seen.has(mesh.material)) {
+    seen.add(mesh.material);
+    mesh.material.dispose?.();
+  }
+}
+
 export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initial: number) {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
@@ -23,6 +36,12 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
     oak = tree(scene),
     air = life(scene);
   const events = new AbortController();
+  const motionQuery =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+  let reducedMotion = Boolean(motionQuery?.matches);
+  let disposed = false;
   let pose = cameraPose(0, 0.31, 1);
   let dirty = true;
   let lastStage = -1;
@@ -32,7 +51,24 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
     changedAt = 0;
   let id = 0,
     lastFrame = -Infinity;
+  // Shared motion clock: never advances while hidden or under reduced motion,
+  // and clamps frame delta so returning to the tab never causes a catch-up burst.
+  let motionTime = 0;
+  let lastTick: number | null = null;
+
+  function cancelLoop() {
+    if (!id) return;
+    cancelAnimationFrame(id);
+    id = 0;
+  }
+
+  function schedule() {
+    if (disposed || document.hidden || id) return;
+    id = requestAnimationFrame(loop);
+  }
+
   function resize() {
+    if (disposed) return;
     const w = Math.max(1, host.clientWidth),
       h = Math.max(1, host.clientHeight);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -43,6 +79,7 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
     camera.right = (span * w) / h / 2;
     camera.left = -camera.right;
     dirty = true;
+    schedule();
   }
   const observer = new ResizeObserver(resize);
   const ray = new T.Raycaster();
@@ -99,30 +136,49 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
       );
       ruin.paint(frame.bays, frame.lights);
       oak(frame.crown, green);
-      air.paint(frame.dust, frame.petals, frame.birds);
+      air.paint(frame.dust, frame.petals, frame.birds, frame.water, frame.depth);
       lastStage = current;
     }
     dirty = false;
   }
   function draw(now: number) {
-    current = transition(from, target, now - changedAt);
+    current = reducedMotion ? target : transition(from, target, now - changedAt);
     if (dirty || lastStage !== current) paint();
-    valley.shimmer(now / 1000);
-    air.move(now / 1000);
+    if (!reducedMotion) {
+      if (lastTick !== null) {
+        const dt = Math.min(Math.max(0, (now - lastTick) / 1000), 0.1);
+        motionTime += dt;
+      }
+      lastTick = now;
+    } else {
+      lastTick = null;
+    }
+    valley.shimmer(motionTime);
+    valley.sway(motionTime);
+    oak.sway(motionTime);
+    air.move(motionTime);
     renderer.render(scene, camera);
   }
   function fallback() {
+    if (disposed) return;
+    disposed = true;
     events.abort();
     observer.disconnect();
-    cancelAnimationFrame(id);
+    cancelLoop();
+    air.dispose();
+    disposeObject(scene);
     host.classList.remove('has-plot');
     canvas.remove();
     sky.canvas.remove();
     renderer.dispose();
   }
   function loop(now: number) {
-    if (document.hidden) return;
-    if (now - lastFrame >= 1000 / 30 - 1) {
+    id = 0;
+    if (disposed || document.hidden) return;
+    const animating = !reducedMotion || current !== target;
+    const needsDraw = dirty || lastStage !== current || current !== target;
+    if (!animating && !needsDraw) return;
+    if (now - lastFrame >= 1000 / 30 - 1 || (!animating && needsDraw)) {
       lastFrame = now;
       try {
         draw(now);
@@ -132,14 +188,38 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
         return;
       }
     }
-    id = requestAnimationFrame(loop);
+    if (!disposed && !document.hidden && (!reducedMotion || dirty || current !== target)) {
+      id = requestAnimationFrame(loop);
+    }
+  }
+  const onMotionChange = (event: MediaQueryListEvent) => {
+    reducedMotion = event.matches;
+    lastTick = null;
+    lastFrame = -Infinity;
+    if (reducedMotion) {
+      from = current = target;
+    }
+    dirty = true;
+    schedule();
+  };
+  if (motionQuery) {
+    if (typeof motionQuery.addEventListener === 'function') {
+      motionQuery.addEventListener('change', onMotionChange, { signal: events.signal });
+    } else if (typeof motionQuery.addListener === 'function') {
+      motionQuery.addListener(onMotionChange);
+      events.signal.addEventListener('abort', () => motionQuery.removeListener(onMotionChange));
+    }
   }
   canvas.addEventListener('webglcontextlost', fallback, { signal: events.signal });
   document.addEventListener(
     'visibilitychange',
     () => {
-      cancelAnimationFrame(id);
-      if (!document.hidden) id = requestAnimationFrame(loop);
+      cancelLoop();
+      lastTick = null;
+      if (!document.hidden && !disposed) {
+        lastFrame = -Infinity;
+        schedule();
+      }
     },
     { signal: events.signal },
   );
@@ -148,6 +228,7 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
     (p) => {
       pose = p;
       dirty = true;
+      schedule();
     },
     hit,
     (clientX, clientY) => {
@@ -159,20 +240,26 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
   observer.observe(host);
   host.prepend(sky.canvas, canvas);
   host.classList.add('has-plot');
-  id = requestAnimationFrame(loop);
+  schedule();
   return {
-    setCamera,
+    setCamera(yaw: number) {
+      if (disposed) return;
+      setCamera(yaw);
+    },
     setStage(stage: number, immediate = false) {
-      if (immediate) {
-        // A scrub uses the same float interpolation in paint(), with no ease.
+      if (disposed) return;
+      if (immediate || reducedMotion) {
+        // A scrub or reduced-motion update samples the target stage directly, with no ease.
         from = target = current = stage;
         changedAt = performance.now();
+        schedule();
         return;
       }
       if (stage === target) return;
       from = current;
       target = stage;
       changedAt = performance.now();
+      schedule();
     },
   };
 }

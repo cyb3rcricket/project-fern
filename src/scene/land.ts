@@ -122,6 +122,10 @@ export function land(root: T.Scene) {
     );
   });
   const grass = Array.from({ length: 9 }, () => new Batch());
+  const swayGroups: { start: number; end: number; phase: number; amp: number }[][] = Array.from(
+    { length: 9 },
+    () => [],
+  );
   for (let i = 0; i < 1500; i++) {
     const z = rand() * 10.35 - 5.15,
       sign = rand() < 0.5 ? -1 : 1;
@@ -150,9 +154,12 @@ export function land(root: T.Scene) {
         patch.stone([x, y - 0.035, z], [r * 1.25, r * 0.52, r], tint, seed * 6);
         continue;
       }
+      // Stable per-cluster phase offset shared with the valley breeze.
+      const phase = x * 0.55 + z * 0.42 + seed * 0.9;
       for (let f = -1; f <= 1; f++) {
         const h = r * (0.5 + blades[f + 1] * 0.62) * (site.species === 'reed' ? 1.85 : 1);
         const tip: XYZ = [x + f * r * 0.55, y + h, z - 0.05];
+        const tipStart = patch.vertices.length + 6;
         patch.triangle(
           [x - 0.035, y - 0.04, z],
           [x + 0.045, y - 0.04, z + 0.03],
@@ -161,6 +168,12 @@ export function land(root: T.Scene) {
         );
         if (site.species === 'flower' && f === 0)
           patch.stone(tip, [0.065, 0.043, 0.068], '#ffe490');
+        swayGroups[site.group].push({
+          start: tipStart,
+          end: patch.vertices.length,
+          phase,
+          amp: h * (site.species === 'reed' ? 0.17 : 0.13),
+        });
       }
     }
   }
@@ -180,6 +193,7 @@ export function land(root: T.Scene) {
     patch.material.transparent = true;
     return patch;
   });
+  const meadowBase = meadow.map((p) => new Float32Array(p.geometry.attributes.position.array));
   const ground = soil.mesh(root).geometry.attributes.color;
   const tones = new Float32Array(soil.vertices.length / 3);
   for (let i = 0; i < tones.length; i++) {
@@ -232,5 +246,26 @@ export function land(root: T.Scene) {
       channel.paint(flow, level, stream, stage, haze);
     },
     shimmer: channel.shimmer,
+    sway(t: number) {
+      // Only blade tips and attached flower heads move; roots and moss stay fixed.
+      for (let g = 0; g < meadow.length; g++) {
+        const patch = meadow[g];
+        if (!patch.mesh.visible) continue;
+        const pos = patch.geometry.attributes.position;
+        const base = meadowBase[g];
+        const items = swayGroups[g];
+        for (let i = 0; i < items.length; i++) {
+          const { start, end, phase, amp } = items[i];
+          const gust = sin(0.95 * t + phase) * 0.7 + sin(1.65 * t + phase * 1.45) * 0.3;
+          const dx = amp * gust;
+          const dz = amp * 0.35 * gust;
+          for (let j = start; j < end; j += 3) {
+            pos.array[j] = base[j] + dx;
+            pos.array[j + 2] = base[j + 2] + dz;
+          }
+        }
+        pos.needsUpdate = true;
+      }
+    },
   };
 }

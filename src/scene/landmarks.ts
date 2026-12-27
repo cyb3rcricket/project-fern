@@ -44,6 +44,7 @@ export function tree(root: T.Scene) {
     [fork, at(0.46, 2.26, 0.96), at(0.25, 3.08, 1.3)],
     [left, at(-0.94, 2.67, 1), at(-0.63, 3.26, 1.28)],
   ];
+  const crownPhases: number[] = [];
   const crowns = limbs.map(([start, mid, end], i) => {
     wood.rod(start, mid, 0.092, bark, 0.054);
     wood.rod(mid, end, 0.056, bark, 0.018);
@@ -63,12 +64,13 @@ export function tree(root: T.Scene) {
     leaves.stone([0.46, -0.09, 0.24], [0.66, 0.54, 0.68], '#c6da96', i, 1);
     const crown = leaves.mesh(root, true, 'moss');
     crown.mesh.position.set(X, Y, Z);
+    crownPhases.push(X * 0.55 + Z * 0.42 + i * 0.55);
     return crown;
   });
   wood.mesh(root, true, 'bark');
   const tips = buds.mesh(root, true, 'moss');
   tips.material.transparent = true;
-  return (scale: number, green: T.Color) => {
+  const paint = (scale: number, green: T.Color) => {
     const growth = clamp((scale - stages[3].crown) / (1 - stages[3].crown));
     tips.mesh.visible = scale > 0 && growth < 0.35;
     tips.material.opacity = clamp(scale / stages[3].crown) * (1 - clamp(growth / 0.35));
@@ -79,4 +81,21 @@ export function tree(root: T.Scene) {
       material.color.set('#ffffff').lerp(green, 1).multiplyScalar(1.4);
     });
   };
+  return Object.assign(paint, {
+    sway(t: number) {
+      // Trunk, limbs, twigs and roots stay fixed; only mature leaf clusters sway.
+      for (let i = 0; i < crowns.length; i++) {
+        const { mesh } = crowns[i];
+        if (!mesh.visible) {
+          mesh.rotation.z = 0;
+          mesh.rotation.x = 0;
+          continue;
+        }
+        const phase = crownPhases[i];
+        const gust = Math.sin(0.95 * t + phase) * 0.7 + Math.sin(1.65 * t + phase * 1.45) * 0.3;
+        mesh.rotation.z = -0.026 * gust;
+        mesh.rotation.x = 0.014 * Math.sin(0.85 * t + phase * 1.2);
+      }
+    },
+  });
 }
