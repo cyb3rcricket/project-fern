@@ -10,6 +10,39 @@ export { bend, height } from './terrain';
 
 const { sin, cos, exp, abs } = Math;
 
+export function planting(x: number, z: number, bank: number, r: number, seed: number) {
+  if (
+    bank < 1.32 ||
+    Math.abs(z - 4) < 0.56 ||
+    (x < -1.6 && z > -3.8 && z < 0.86) ||
+    (x > -5.8 && x < -1.25 && z >= 0.45 && z < 3.5)
+  )
+    return;
+  const y = height(x, z);
+  const slope = Math.abs(height(x + 0.15, z) - height(x - 0.15, z)) / 0.3;
+  const moisture = clamp((2.8 - bank) / 1.5);
+  const weight = clamp(
+    0.21 +
+      (bank - 1.4) * 0.089 -
+      0.16 * moisture +
+      0.12 * sin(2 * x + z) +
+      0.09 * cos(3 * z - x) +
+      slope * 0.08,
+    0.02,
+    0.94,
+  );
+  const group = Math.floor(weight * 9);
+  const species =
+    moisture > 0.8 && seed % 3 === 0
+      ? 'reed'
+      : group < 2 || seed % 4 === 0
+        ? 'moss'
+        : group >= 5 && seed % 7 === 0
+          ? 'flower'
+          : 'grass';
+  return { x, y, z, r, group, species, moisture, slope };
+}
+
 export function land(root: T.Scene) {
   const rand = randomSequence(42);
   const soil = new Batch(),
@@ -50,7 +83,8 @@ export function land(root: T.Scene) {
     }
   }
   for (let j = 1; j < rows.length; j++) {
-    const a = rows[j - 1], b = rows[j];
+    const a = rows[j - 1],
+      b = rows[j];
     for (let i = 1; i < a.length; i++) {
       face(a[i - 1], b[i - 1], b[i]);
       face(a[i - 1], b[i], a[i]);
@@ -68,15 +102,24 @@ export function land(root: T.Scene) {
       const next = z + 0.07 + cracks() * 0.085;
       x = mix(x, bend(next), 0.13) + 0.22 * (cracks() - 0.5);
       bed.triangle(a, crack(a[0] + 0.022, z), crack(x, next), seam);
-      if (n === 1) bed.triangle(crack(x, next), crack(x + 0.01, next + 0.02),
-        crack(x + 0.16, next + 0.06), seam);
+      if (n === 1)
+        bed.triangle(
+          crack(x, next),
+          crack(x + 0.01, next + 0.02),
+          crack(x + 0.16, next + 0.06),
+          seam,
+        );
       z = next;
     }
   }
   const stones = shoreStones();
   stones.forEach(({ x, y, z, size, turn }, i) => {
-    rocks.stone([x, y, z], [size * 1.22, size * 0.68, size],
-      ['#8b8172', '#776d63', '#ada18b', '#625f56'][i % 4], turn);
+    rocks.stone(
+      [x, y, z],
+      [size * 1.22, size * 0.68, size],
+      ['#8b8172', '#776d63', '#ada18b', '#625f56'][i % 4],
+      turn,
+    );
   });
   const grass = Array.from({ length: 9 }, () => new Batch());
   for (let i = 0; i < 1500; i++) {
@@ -95,18 +138,29 @@ export function land(root: T.Scene) {
         x,
       );
     } else {
-      const k = Math.min(8, Math.floor((d - 1.14) * 0.93 + rand() * 1.6));
-      const patch = grass[k],
+      // Preserve the original sample stream, including discarded sites, so rocks stay fixed.
+      const seed = rand(),
         r = 0.08 + rand() * 0.21;
       const tint = rand() < 0.5 ? '#cbd6a1' : '#ffffff';
-      if (i % 3 === 0) patch.stone([x, y - 0.04, z], [r * 1.5, r * 0.61, r], tint, x);
+      const blades = [rand(), rand(), rand()];
+      const site = planting(x, z, d, r, i);
+      if (!site) continue;
+      const patch = grass[site.group];
+      if (site.species === 'moss') {
+        patch.stone([x, y - 0.035, z], [r * 1.25, r * 0.52, r], tint, seed * 6);
+        continue;
+      }
       for (let f = -1; f <= 1; f++) {
+        const h = r * (0.5 + blades[f + 1] * 0.62) * (site.species === 'reed' ? 1.85 : 1);
+        const tip: XYZ = [x + f * r * 0.55, y + h, z - 0.05];
         patch.triangle(
           [x - 0.035, y - 0.04, z],
           [x + 0.045, y - 0.04, z + 0.03],
-          [x + f * r * 0.55, y + r * (0.5 + rand() * 0.62), z - 0.05],
+          tip,
           new T.Color(tint),
         );
+        if (site.species === 'flower' && f === 0)
+          patch.stone(tip, [0.065, 0.043, 0.068], '#ffe490');
       }
     }
   }
@@ -121,11 +175,16 @@ export function land(root: T.Scene) {
   const silt = bed.mesh(root, true, 'silt').geometry.attributes.color;
   const dry = silt.array.slice();
   cut.mesh(root, true, 'layer');
-  const meadow = grass.map((g) => g.mesh(root, true, 'moss'));
+  const meadow = grass.map((g) => {
+    const patch = g.mesh(root, true, 'moss');
+    patch.material.transparent = true;
+    return patch;
+  });
   const ground = soil.mesh(root).geometry.attributes.color;
   const tones = new Float32Array(soil.vertices.length / 3);
   for (let i = 0; i < tones.length; i++) {
-    const j = i * 3, p = soil.vertices;
+    const j = i * 3,
+      p = soil.vertices;
     tones[i] = surfaceTone('stone', p[j], p[j + 1], p[j + 2]) * soil.colors[j];
   }
   const channel = water(root, stones);
@@ -141,7 +200,11 @@ export function land(root: T.Scene) {
       stage: number,
       haze: T.Color,
     ) {
-      const remaining = mix(stages[Math.floor(stage) - 1].bays, stages[Math.ceil(stage) - 1].bays, stage % 1);
+      const remaining = mix(
+        stages[Math.floor(stage) - 1].bays,
+        stages[Math.ceil(stage) - 1].bays,
+        stage % 1,
+      );
       const canopy = clamp(stage - 4);
       coverWeights.forEach((weight, i) => {
         const m = clamp((cover - weight) * 8);
