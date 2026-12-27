@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { Batch, randomSequence, type XYZ } from './geometry';
 import { clamp, mix } from './stages';
+import { surfaceTone } from './materials';
 
 const { sin, cos, exp, abs } = Math;
 export const bend = (z: number) => 0.37 + 0.64 * sin(z * 0.92 + 0.4) - 0.14 * z;
@@ -23,6 +24,8 @@ export function land(root: T.Scene) {
     rocks = new Batch(),
     bed = new Batch();
   const coverWeights: number[] = [];
+  const damp: number[] = [];
+  const canopyShade: number[] = [];
   const point = (u: number, z: number): XYZ => {
     const b = bend(z),
       w = width(z);
@@ -45,11 +48,15 @@ export function land(root: T.Scene) {
       1 -
       0.49 * exp(-((x - 6.67) ** 2 / 2 + (z + 1.32) ** 2 / 1.1)) -
       0.32 * exp(-((x + 3.5) ** 2 / 3 + (z - 1.6) ** 2 / 1.25));
-    const tone = shadow * (contact ? 0.53 : 1) * (0.78 + rand() * 0.25 + 0.09 * cos(2 * x + z));
+    // One random sample per face as before, so the terrain seed stays intact.
+    const wash = 0.96 + 0.13 * cos(1.6 * x + z) + 0.09 * sin(3 * z - x);
+    const tone = shadow * (contact ? 0.53 : 1) * (wash + (rand() - 0.5) * 0.12);
     if (bank < 1.06) {
-      bed.triangle(a, b, c, new T.Color('#695f51').multiplyScalar(tone));
+      bed.triangle(a, b, c, new T.Color('#ac9f89').multiplyScalar(tone * (1 - 0.41 * bank)));
     } else {
       soil.triangle(a, b, c, new T.Color().multiplyScalar(tone));
+      canopyShade.push(exp(-((x - 5.45) ** 2 / 5.5 + (z + 1.2) ** 2 / 2.1)));
+      damp.push(clamp((1.7 - bank) / 0.64));
       coverWeights.push(
         clamp(
           (bank - 1.03) * 0.104 + rand() * 0.28 - 0.055 + 0.06 * sin(x * 2 + z * 3),
@@ -150,12 +157,17 @@ export function land(root: T.Scene) {
     if (abs(x - bend(4)) < 1.7) continue;
     strip.box([x, height(x, 4) + 0.01, 4], [0.41, 0.05, 0.47], '#a6967c', 0.06 * sin(i));
   }
-  strip.mesh(root);
-  rocks.mesh(root);
-  bed.mesh(root);
-  cut.mesh(root);
-  const meadow = grass.map((g) => g.mesh(root));
+  strip.mesh(root, true, 'stone');
+  rocks.mesh(root, true, 'stone');
+  bed.mesh(root, true, 'silt');
+  cut.mesh(root, true, 'layer');
+  const meadow = grass.map((g) => g.mesh(root, true, 'moss'));
   const ground = soil.mesh(root).geometry.attributes.color;
+  const tones = new Float32Array(soil.vertices.length / 3);
+  for (let i = 0; i < tones.length; i++) {
+    const j = i * 3, p = soil.vertices;
+    tones[i] = surfaceTone('stone', p[j], p[j + 1], p[j + 2]) * soil.colors[j];
+  }
   const water = new Batch(),
     shines = new Batch();
   for (let i = 0; i < 66; i++) {
@@ -178,6 +190,12 @@ export function land(root: T.Scene) {
     sparkles = shines.mesh(root, false);
   const pos = river.geometry.attributes.position;
   const original = pos.array.slice();
+  const waterTint = river.geometry.attributes.color;
+  const horizonTint = new T.Color();
+  const pool = new T.Color();
+  const reflected = new T.Color('#ffd98a');
+  const deep = new T.Color('#46656b');
+  const highlights = new T.Color('#fff3d1');
   const shinePos = sparkles.geometry.attributes.position;
   const originalShine = shinePos.array.slice();
   for (const { material } of meadow) material.transparent = true;
@@ -189,11 +207,15 @@ export function land(root: T.Scene) {
       flow: number,
       level: number,
       stream: T.Color,
+      stage: number,
+      haze: T.Color,
     ) {
+      const canopy = clamp(stage - 4);
       coverWeights.forEach((weight, i) => {
         const m = clamp((cover - weight) * 8);
-        const v = soil.colors[i * 9];
+        const shade = (1 - 0.42 * damp[i] * flow) * (1 - 0.52 * canopyShade[i] * canopy);
         for (let j = i * 9; j < i * 9 + 9; j += 3) {
+          const v = tones[j / 3] * shade;
           ground.array[j] = v * mix(ash.r, green.r, m);
           ground.array[j + 1] = v * mix(ash.g, green.g, m);
           ground.array[j + 2] = v * mix(ash.b, green.b, m);
@@ -219,8 +241,23 @@ export function land(root: T.Scene) {
       }
       river.mesh.visible = sparkles.mesh.visible = flow > 0.01;
       river.mesh.position.y = sparkles.mesh.position.y = level;
-      river.material.color.set('#ffffff').lerp(stream, 1);
-      sparkles.material.color.set('#fff3d1').lerp(stream, 0.38);
+      const dusk = clamp(stage - 5);
+      // Use the existing strips. The far channel catches more of the sky,
+      // while the nearer water and the shaded bank stay cool.
+      pool.set('#ffffff').lerp(stream, 1).lerp(deep, 0.22 + 0.64 * dusk);
+      horizonTint.set('#ffffff').lerp(haze, 1).lerp(reflected, dusk);
+      for (let j = 0; j < original.length; j += 3) {
+        const z = original[j + 2];
+        const far = clamp((5.5 - z) / 11);
+        const ripple = 0.5 + 0.5 * sin(13 * z + original[j]);
+        const weight = far * (0.13 + 0.13 * dusk) + ripple * (0.04 + 0.06 * dusk);
+        const tone = water.colors[j] * (original[j] < bend(z) ? 0.82 : 1);
+        waterTint.array[j] = tone * mix(pool.r, horizonTint.r, weight);
+        waterTint.array[j + 1] = tone * mix(pool.g, horizonTint.g, weight);
+        waterTint.array[j + 2] = tone * mix(pool.b, horizonTint.b, weight);
+      }
+      waterTint.needsUpdate = true;
+      sparkles.material.color.set('#ffffff').lerp(highlights, 1).lerp(stream, 0.38).lerp(reflected, dusk);
     },
     shimmer(t: number) {
       sparkles.mesh.position.x = 0.046 * sin(t * 1.7);

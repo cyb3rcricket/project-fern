@@ -4,7 +4,8 @@ import { land } from './land';
 import { hall, tree } from './landmarks';
 import { life } from './life';
 import { makeSky } from './sky';
-import { cameraPose, clamp, mix, stages, transition } from './stages';
+import { makeLighting } from './lighting';
+import { cameraPose, mix, stages, transition } from './stages';
 
 export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initial: number) {
   const canvas = document.createElement('canvas');
@@ -16,10 +17,7 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
   canvas.className = 'plot-view';
   const scene = new T.Scene();
   const camera = new T.OrthographicCamera(-11, 11, 6, -6, 0.1, 90);
-  const fog = (scene.fog = new T.Fog('#dfd6c6', 29, 48));
-  const sun = new T.DirectionalLight();
-  const ambient = new T.HemisphereLight('#fff9ee', '#887c72', 2);
-  scene.add(sun, ambient);
+  const lighting = makeLighting(scene);
   const valley = land(scene),
     ruin = hall(scene),
     oak = tree(scene),
@@ -94,13 +92,7 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
     );
     if (lastStage !== current) {
       const green = color(a.leaf, b.leaf);
-      fog.color.set('#ffffff').lerp(haze, 1);
-      ambient.intensity = 2.6 - 0.93 * clamp((current - 1) / 5);
-      ambient.color.set('#fff9ef').lerp(new T.Color('#abc6dc'), clamp((current - 4) / 2));
-      ambient.groundColor.set(a.shade).lerp(new T.Color(b.shade), t);
-      sun.color.set(a.sun).lerp(new T.Color(b.sun), t);
-      sun.intensity = value(a.strength, b.strength);
-      sun.position.set(value(a.angle, b.angle), 9 - 4 * clamp((current - 3) / 3), 4 - current);
+      lighting.paint(a, b, t, current, haze);
       valley.paint(
         color(a.soil, b.soil),
         green,
@@ -108,6 +100,8 @@ export function mountDiorama(host: HTMLElement, button: HTMLButtonElement, initi
         value(a.water, b.water),
         value(a.depth, b.depth),
         color(a.stream, b.stream),
+        current,
+        haze,
       );
       ruin.paint(value(a.bays, b.bays), value(a.lights, b.lights));
       oak(value(a.crown, b.crown), green);

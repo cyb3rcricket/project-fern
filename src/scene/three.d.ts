@@ -23,6 +23,7 @@ declare module 'three' {
     lerp(other: Color, t: number): this;
     multiplyScalar(value: number): this;
     getStyle(): string;
+    getHexString(): string;
   }
   export class Object3D {
     position: Vector3;
@@ -32,6 +33,7 @@ declare module 'three' {
     visible: boolean;
     matrix: object;
     updateMatrix(): void;
+    children: Object3D[];
     add(...children: Object3D[]): void;
     lookAt(x: number, y: number, z: number): void;
   }

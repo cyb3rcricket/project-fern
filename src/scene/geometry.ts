@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { makeMaterial, paintSurface, type Surface } from './materials';
 import { mix } from './stages';
 
 export type XYZ = [number, number, number];
@@ -53,13 +54,14 @@ export class Batch {
       axis.normalize(),
     );
   }
-  mesh(parent: T.Object3D, lit = true) {
+  mesh(parent: T.Object3D, lit = true, surface?: Surface) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.Float32BufferAttribute(this.vertices, 3));
-    geometry.setAttribute('color', new T.Float32BufferAttribute(this.colors, 3));
+    const colors = new T.Float32BufferAttribute(this.colors, 3);
+    if (surface) paintSurface(colors.array, this.vertices, surface);
+    geometry.setAttribute('color', colors);
     geometry.computeVertexNormals();
-    const options = { vertexColors: true, side: T.DoubleSide };
-    const material = lit ? new T.MeshLambertMaterial(options) : new T.MeshBasicMaterial(options);
+    const material = makeMaterial(lit);
     const mesh = new T.Mesh(geometry, material);
     parent.add(mesh);
     return { mesh, material, geometry };

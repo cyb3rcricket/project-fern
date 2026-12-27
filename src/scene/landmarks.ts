@@ -9,9 +9,9 @@ export function hall(root: T.Scene) {
   root.add(building);
   const permanent = new Batch(),
     windows = new Batch();
-  const metal = '#414544',
+  const metal = '#424949',
     bone = '#bdb6a3',
-    wall = '#89887d',
+    wall = '#a39e90',
     dark = '#272e30';
   // The western service block survives as the caretaker outpost.
   permanent.box([-7.55, 1.29, -1.55], [2.38, 2.14, 3.84], wall);
@@ -30,7 +30,7 @@ export function hall(root: T.Scene) {
   permanent.box([-7, 2.99, -2.8], [0.09, 1.5, 0.09], metal);
   permanent.box([-6.86, 3.65, -2.8], [0.36, 0.18, 0.28], metal);
   permanent.box([-7.38, 2.96, -2.8], [0.1, 1.1, 0.1], metal);
-  const shell = permanent.mesh(building);
+  const shell = permanent.mesh(building, true, 'concrete');
   const lamps = windows.mesh(building, false);
   const bays = Array.from({ length: 5 }, (_, i) => {
     const wing = new Batch();
@@ -54,7 +54,7 @@ export function hall(root: T.Scene) {
       for (let j = 0; j < 4; j++)
         wing.box([0, high + 0.22, -2.8 + j * 0.33], [0.68, 0.16, 0.2], wall);
     }
-    const part = wing.mesh(building).mesh;
+    const part = wing.mesh(building, true, 'concrete').mesh;
     part.position.set(x, 0.33, 0);
     return part;
   });
@@ -70,7 +70,7 @@ export function hall(root: T.Scene) {
     );
   }
   rubble.box([-4.17, 0.37, -1.5], [4.36, 0.21, 3.85], '#837e72');
-  const debris = rubble.mesh(building).mesh;
+  const debris = rubble.mesh(building, true, 'stone').mesh;
 
   // Open, flared shell lying on its side. The mouth faces the camera.
   const tower = new Batch();
@@ -95,7 +95,7 @@ export function hall(root: T.Scene) {
   }
   tower.rod(rings[2], rings[3], 0.66, dark, 0.79, false, 14);
   tower.rod(rings[0], rings[1], 0.96, '#242322', 0.94, false, 14);
-  const fallen = tower.mesh(building).mesh;
+  const fallen = tower.mesh(building, true, 'concrete').mesh;
   return {
     hitMeshes: [shell.mesh, fallen, ...bays],
     paint(remaining: number, lit: number) {
@@ -106,7 +106,7 @@ export function hall(root: T.Scene) {
       });
       debris.scale.y = 0.35 + (0.65 * remaining) / 5;
       fallen.position.y = -0.24 * (1 - remaining / 5);
-      lamps.material.color.set('#ffd98a').multiplyScalar(lit * 1.45);
+      lamps.material.color.set('#ffd98a').multiplyScalar(lit * 1.12);
       lamps.mesh.visible = lit > 0;
     },
   };
@@ -141,18 +141,20 @@ export function tree(root: T.Scene) {
       trunk.rod(twig, [x + dx * 1.22, y + dy + 0.41, z + dz * 1.12], 0.012, bark, 0.004);
       cluster.stone([dx, dy, dz], [0.69, 0.62, 0.72], j % 2 ? '#bfcd91' : '#ffffff', a, 1);
     }
-    const crown = cluster.mesh(root);
+    const crown = cluster.mesh(root, true, 'moss');
     crown.mesh.position.set(x, y, z);
     crowns.push(crown);
   }
-  trunk.mesh(root);
+  trunk.mesh(root, true, 'bark');
+  const bud = new T.Color('#a3956e');
   return (scale: number, green: T.Color) => {
     crowns.forEach(({ mesh, material }, i) => {
       mesh.visible = scale > 0;
       mesh.scale.set(scale, scale, scale);
       material.color
         .set('#ffffff')
-        .lerp(green, 1)
+        .lerp(bud, 1)
+        .lerp(green, clamp(scale * 2))
         .multiplyScalar(0.92 + (i % 3) * 0.18);
     });
   };
